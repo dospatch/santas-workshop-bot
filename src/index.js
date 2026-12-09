@@ -43,7 +43,8 @@ async function runDiscordNetworkDiagnostics(){
 }
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers]});
 const giveaways=new Map();
-const workshopProfiles=new Map(),dailyClaims=new Set(),adventClaims=new Set(),secretSantaMembers=new Set();\nconst workshopTickets=new Map();
+const workshopProfiles=new Map(),dailyClaims=new Set(),adventClaims=new Set(),secretSantaMembers=new Set();
+const workshopTickets=new Map();
 const triviaQuestions=[{q:"What color is Rudolph's nose?",a:["Blue","Red","Green"],correct:1},{q:"What goes on top of a Christmas tree?",a:["A star","A shoe","A bell"],correct:0},{q:"Which reindeer has a glowing nose?",a:["Dasher","Rudolph","Comet"],correct:1}];
 const events=new Map();
 function eventRows(ev){return new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("santa_event_rsvp_"+ev.id).setLabel("RSVP / Toggle Going").setStyle(ButtonStyle.Success).setEmoji("🎄"));}
