@@ -138,7 +138,7 @@ client.on("interactionCreate",async i=>{
    ];
    for(const section of layout){
     const isStaffSection=section.category==="🔒 STAFF WORKSHOP";
-    const staffRoles=i.guild.roles.cache.filter(r=>["Santa's Helpers","Chief Elf"].includes(r.name));
+    const staffRoles=i.guild.roles.cache.filter(r=>["Santa's Helpers","Chief Elf"].includes(r.name)&&typeof r.id==="string"&&/^\d{17,20}$/.test(r.id));
     const staffOverwrites=isStaffSection?[
      {id:i.guild.id,type:0,deny:[PermissionFlagsBits.ViewChannel]},
      ...staffRoles.map(r=>({id:r.id,type:0,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]})),
