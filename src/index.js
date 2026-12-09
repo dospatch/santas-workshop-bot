@@ -32,6 +32,12 @@ const healthServer=http.createServer((req,res)=>{
 });
 healthServer.listen(Number(process.env.PORT)||3000,"0.0.0.0",()=>console.log("🎄 Health endpoint listening on port "+(Number(process.env.PORT)||3000)));
 client.on("error",e=>console.error("Discord client error:",e));
+client.on("warn",message=>console.warn("Discord warning:",message));
+client.on("shardReady",id=>console.log("Discord Gateway shard ready:",id));
+client.on("shardReconnecting",id=>console.warn("Discord Gateway shard reconnecting:",id));
+client.on("shardResume", (id,replayed)=>console.log("Discord Gateway shard resumed:",id,"replayed events:",replayed));
+client.on("shardDisconnect",(closeEvent,id)=>console.error("Discord Gateway shard disconnected:",id,"code:",closeEvent.code,"reason:",closeEvent.reason||"none","wasClean:",closeEvent.wasClean));
+client.on("shardError",(error,id)=>console.error("Discord Gateway shard error:",id,error));
 client.once("clientReady",async()=>{console.log("🎅 Santa online: "+client.user.tag);try{const rest=new REST({version:"10"}).setToken(DISCORD_TOKEN);await rest.put(DISCORD_GUILD_ID?Routes.applicationGuildCommands(DISCORD_CLIENT_ID,DISCORD_GUILD_ID):Routes.applicationCommands(DISCORD_CLIENT_ID),{body:commands});console.log("Commands registered");}catch(e){console.error("Command registration:",e)}});
 client.on("guildMemberAdd",async member=>{try{const channel=member.guild.channels.cache.find(c=>c.name==="welcome"&&c.isTextBased());if(channel)await channel.send({embeds:[new EmbedBuilder().setColor(0xc62828).setTitle("🎅 A new visitor at the Workshop!").setDescription("Welcome "+member+"! 🎄 Please read the rules and press the acceptance button in this channel to join the Nice List.").setThumbnail(member.user.displayAvatarURL({size:256})).setTimestamp()]});}catch(e){console.error("Welcome member event:",e);}});
 client.on("interactionCreate",async i=>{
