@@ -180,8 +180,8 @@ client.on("interactionCreate",async i=>{
      const channelType=section.channels.find(item=>item[0]===name)?.[2]||ChannelType.GuildText;
      const existing=i.guild.channels.cache.find(c=>c.name===name&&c.type===channelType);
      if(existing){
+      if(existing.parentId!==parent.id)await existing.setParent(parent.id,{lockPermissions:false,reason:"Organize channel into rebuilt Santa Workshop layout"});
       if(isStaffSection){
-       await existing.setParent(parent.id,{lockPermissions:false,reason:"Secure existing Santa staff channel"});
        await existing.permissionOverwrites.edit(i.guild.id,{ViewChannel:false},{type:0,reason:"Restrict Santa staff channel"});
        for(const role of staffRoles){const roleId=role?.id;if(typeof roleId!=="string"||!/^\d{17,20}$/.test(roleId)){console.warn("Skipping invalid Santa staff channel role overwrite:",role?.name,roleId);continue;}await existing.permissionOverwrites.edit(roleId,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true},{type:0,reason:"Allow trusted Santa staff"});}
        await existing.permissionOverwrites.edit(client.user.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageChannels:true},{type:1,reason:"Allow Santa bot access"});
