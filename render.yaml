@@ -1,0 +1,13 @@
+services:
+  - type: worker
+    name: santas-workshop-bot
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        value: "1580008233995735153"
+      - key: DISCORD_GUILD_ID
+        sync: false
