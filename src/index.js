@@ -8,6 +8,7 @@ const commands=[
  new SlashCommandBuilder().setName("christmas-countdown").setDescription("Countdown to Christmas"),
  new SlashCommandBuilder().setName("letter-to-santa").setDescription("Send Santa a private wish letter").addStringOption(o=>o.setName("letter").setDescription("Your letter").setRequired(true).setMaxLength(1500)),
  new SlashCommandBuilder().setName("setup-santa").setDescription("Create starter roles and channels"),
+ new SlashCommandBuilder().setName("workshop-permissions").setDescription("Repair Workshop staff role and channel permissions (staff)"),
  new SlashCommandBuilder().setName("welcome-setup").setDescription("Set up the welcome message and rules acceptance"),
  new SlashCommandBuilder().setName("self-roles").setDescription("Post the festive community self-roles panel"),
  new SlashCommandBuilder().setName("workshop-stats").setDescription("View live Santa Workshop server statistics")
@@ -122,6 +123,26 @@ client.on("interactionCreate",async i=>{
    const letter=i.options.getString("letter",true);
    await mailbox.send({embeds:[{color:0xc62828,title:"📬 A New Letter to Santa",description:letter,footer:{text:"Santa's Workshop Mailbox"},timestamp:new Date().toISOString(),author:{name:"From: "+i.user.username}}]});
    return i.editReply("📬 Your letter was delivered to Santa's mailbox! Santa's helpers can now review it. 🎅");
+  }
+  if(i.commandName==="workshop-permissions"){
+   if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});
+   await i.deferReply({ephemeral:true});
+   const staffNames=["Santa's Helpers","Chief Elf","🛡️ Moderator","Moderator"];
+   const staffRoles=staffNames.map(name=>i.guild.roles.cache.find(r=>r.name===name)).filter(Boolean);
+   if(!staffRoles.length)return i.editReply("🛠️ I couldn't find any configured staff roles. Please check the role names in Server Settings → Roles.");
+   const staffPermissions={ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageMessages:true,ModerateMembers:true,ManageChannels:true};
+   let rolesUpdated=0,channelsUpdated=0,skipped=0;
+   for(const role of staffRoles){try{await role.setPermissions([...new Set([...role.permissions.toArray(),...Object.keys(staffPermissions)])],"Santa Workshop staff permissions repair");rolesUpdated++;}catch(error){skipped++;console.warn("Could not update staff role permissions:",role.name,error?.code||error?.message);}}
+   const staffChannelNames=["🔒・staff-chat","📋・staff-announcements","📝・mod-logs","🐛・bug-reports"];
+   const staffCategory=i.guild.channels.cache.find(c=>c.name==="🛠️ STAFF WORKSHOP"&&c.type===ChannelType.GuildCategory);
+   const targets=[staffCategory,...staffChannelNames.map(name=>i.guild.channels.cache.find(c=>c.name===name&&c.type===ChannelType.GuildText))].filter(Boolean);
+   for(const channel of targets){try{
+    await channel.permissionOverwrites.edit(i.guild.id,{ViewChannel:false},{reason:"Secure Santa Workshop staff area"});
+    for(const role of staffRoles)await channel.permissionOverwrites.edit(role.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageMessages:true,ModerateMembers:true,ManageChannels:true},{reason:"Grant Santa Workshop staff access"});
+    await channel.permissionOverwrites.edit(client.user.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageChannels:true},{reason:"Ensure Santa bot can access staff area"});
+    channelsUpdated++;
+   }catch(error){skipped++;console.warn("Could not update staff channel permissions:",channel.name,error?.code||error?.message);}}
+   return i.editReply("🎅 Staff permission repair finished. Updated "+rolesUpdated+" staff roles and "+channelsUpdated+" staff areas. Skipped "+skipped+" items due to Discord access or role hierarchy. Please review the role order if anything was skipped.");
   }
   if(i.commandName==="welcome-setup"){
    if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});
