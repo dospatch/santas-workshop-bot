@@ -149,15 +149,15 @@ client.on("interactionCreate",async i=>{
    if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});
    await i.deferReply({ephemeral:true});
    let roles=0,channels=0,categories=0;
-   const roleNames=["Santa's Helpers","Elf Team","Reindeer Crew","Nice List","Chief Elf","Workshop VIP","Holiday Event Team"];
+   const roleNames=["🎅 Santa","🤶 Mrs. Claus","🧝 Head Elf","🧝 Elf","🎁 VIP","❄️ Member","🔒 Unverified","🛡️ Moderator","🎄 Event Team","🤖 Bots","Santa's Helpers","Elf Team","Reindeer Crew","Nice List","Chief Elf","Workshop VIP","Holiday Event Team"];
    for(const name of roleNames)if(!i.guild.roles.cache.some(r=>r.name===name)){await i.guild.roles.create({name,reason:"Santa Workshop community setup"});roles++;}
    const layout=[
-    {category:"🎄 START HERE",channels:[["rules","Workshop rules and community guidelines"],["introductions","Say hello to the workshop"],["server-guide","How to join the Christmas fun"],["announcements","Official Santa's Workshop announcements"]]},
-    {category:"🎅 SANTA'S WORKSHOP",channels:[["elf-chat","Chat with fellow workshop helpers"],["north-pole-chat","General community chat"],["christmas-countdown","Countdown and Christmas excitement"],["holiday-memes","Christmas memes and fun"]]},
-    {category:"📬 SANTA'S MAILROOM",channels:[["wish-lists","Share your holiday wish list"],["letters-to-santa","Send your letters to Santa"],["mailroom-updates","Mailbox and letter updates"]]},
-    {category:"🎁 EVENTS & ACTIVITIES",channels:[["holiday-events","Upcoming holiday events"],["giveaways","Community giveaways"],["festive-games","Christmas games and activities"],["photo-with-santa","Share festive photos"],["changelog","Grouped Workshop updates and changelog"]]},
-    {category:"🦌 HELP & SUPPORT",channels:[["help-desk","Ask for help with the server"],["suggestions","Ideas to improve the workshop"],["report-a-concern","Contact the workshop staff"]]},
-    {category:"🔒 STAFF WORKSHOP",channels:[["staff-chat","Private staff coordination"],["staff-announcements","Staff-only notices"]]}
+    {category:"🎄 START HERE",channels:[["👋・welcome","Welcome new members to Santa’s Workshop"],["📜・rules","Workshop rules and community guidelines"],["🎭・verify","Accept the rules and join the Nice List"],["📢・announcements","Official Santa’s Workshop announcements"],["🎅・meet-santa","Meet Santa and learn about the Workshop"]]},
+    {category:"🏠 THE WORKSHOP",channels:[["💬・workshop-chat","General community conversation"],["🎁・wish-list","Share holiday wish lists"],["❄️・christmas-countdown","Countdown and Christmas excitement"],["📸・festive-gallery","Share festive photos"],["🤖・bot-commands","Use Santa Workshop bot commands"]]},
+    {category:"🎁 CHRISTMAS ACTIVITIES",channels:[["🎮・christmas-games","Christmas games and activities"],["🎉・giveaways","Community giveaways"],["🎅・events","Upcoming festive events and RSVP"],["🎄・secret-santa","Secret Santa community activities"],["🏆・leaderboard","Community activity and leaderboards"]]},
+    {category:"📬 SANTA’S MAILROOM",channels:[["✉️・letters-to-santa","Letters and wishes for Santa"],["💡・suggestions","Ideas to improve the Workshop"],["🎫・support","Get help from the Workshop team"]]},
+    {category:"🛠️ STAFF WORKSHOP",channels:[["🔒・staff-chat","Private staff coordination"],["📋・staff-announcements","Staff-only notices"],["📝・mod-logs","Moderation logs"],["🐛・bug-reports","Bot and website bug reports"],["📜・changelog","Grouped Workshop updates and changelog"]]},
+    {category:"🔊 VOICE CHANNELS",channels:[["🔊・workshop-lounge","Community voice lounge",ChannelType.GuildVoice],["🎄・christmas-music","Festive voice hangout",ChannelType.GuildVoice],["🎁・santas-office","Santa’s office voice channel",ChannelType.GuildVoice]]}
    ];
    for(const section of layout){
     const isStaffSection=section.category==="🔒 STAFF WORKSHOP";
@@ -175,7 +175,8 @@ client.on("interactionCreate",async i=>{
      await parent.permissionOverwrites.edit(client.user.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageChannels:true},{type:1,reason:"Allow Santa bot access"});
     }
     for(const [name,topic] of section.channels){
-     const existing=i.guild.channels.cache.find(c=>c.name===name&&c.type===ChannelType.GuildText);
+     const channelType=section.channels.find(item=>item[0]===name)?.[2]||ChannelType.GuildText;
+     const existing=i.guild.channels.cache.find(c=>c.name===name&&c.type===channelType);
      if(existing){
       if(isStaffSection){
        await existing.setParent(parent.id,{lockPermissions:false,reason:"Secure existing Santa staff channel"});
@@ -185,7 +186,7 @@ client.on("interactionCreate",async i=>{
       }
       continue;
      }
-     await i.guild.channels.create({name,type:ChannelType.GuildText,parent:parent.id,topic,permissionOverwrites:staffOverwrites,reason:"Santa Workshop community setup"});channels++;
+     await i.guild.channels.create({name,type:channelType,parent:parent.id,...(channelType===ChannelType.GuildText?{topic}:{}),permissionOverwrites:staffOverwrites,reason:"Santa Workshop community setup"});channels++;
     }
    }
    return i.editReply("🎅 Workshop expansion finished! Created "+roles+" roles, "+categories+" categories, and "+channels+" channels. Existing items were left unchanged.");
