@@ -2,7 +2,12 @@ const COMMANDS = [
   { name: "santa", description: "Get a greeting from Santa" },
   { name: "christmas-countdown", description: "Countdown to Christmas" },
   { name: "letter-to-santa", description: "Send Santa a private wish letter", options: [{ type: 3, name: "letter", description: "Your letter", required: true, max_length: 1500 }] },
-  { name: "setup-santa", description: "Create starter roles and channels" }
+  { name: "setup-santa", description: "Create starter roles and channels" },
+  { name: "changelog-setup", description: "Create the official Workshop changelog channel" },
+  { name: "post-update", description: "Publish one grouped official Workshop update", default_member_permissions: "32", options: [
+    { type: 3, name: "title", description: "Headline for this grouped update", required: true, max_length: 100 },
+    { type: 3, name: "update", description: "Put the complete update together in this one message", required: true, max_length: 3500 }
+  ] }
 ];
 const EPHEMERAL = 64;
 const reply = (content, ephemeral = true) => ({ type: 4, data: { content, ...(ephemeral ? { flags: EPHEMERAL } : {}) } });
@@ -54,6 +59,18 @@ async function setupGuild(env, guildId) {
   }
   return { madeRoles, madeChannels };
 }
+async function setupChangelog(env, guildId) {
+  const channels = await discord(env, "/guilds/" + guildId + "/channels");
+  let channel = channels.find(c => c.name === "changelog" && c.type === 0);
+  if (channel) return { channel, created: false };
+  let category = channels.find(c => c.name === "📣 WORKSHOP UPDATES" && c.type === 4);
+  if (!category) category = await discord(env, "/guilds/" + guildId + "/channels", "POST", { name: "📣 WORKSHOP UPDATES", type: 4 });
+  channel = await discord(env, "/guilds/" + guildId + "/channels", "POST", {
+    name: "changelog", type: 0, parent_id: category.id,
+    topic: "Official Santa's Workshop changelog and grouped announcements."
+  });
+  return { channel, created: true };
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -91,6 +108,42 @@ export default {
       } catch (error) {
         console.error(error);
         return Response.json(reply("Setup could not finish. Check the bot's Manage Roles / Manage Channels permissions, role position, and Cloudflare logs."));
+      }
+    }
+    if (cmd === "changelog-setup") {
+      const permissions = BigInt(interaction.member?.permissions || "0");
+      if ((permissions & 32n) !== 32n) return Response.json(reply("Manage Server permission is required."));
+      if (!interaction.guild_id) return Response.json(reply("Use this command inside your server."));
+      try {
+        const result = await setupChangelog(env, interaction.guild_id);
+        return Response.json(reply("📣 Official changelog ready: <#" + result.channel.id + ">. " + (result.created ? "Created the channel." : "The existing channel was reused—no duplicate created.")));
+      } catch (error) {
+        console.error(error);
+        return Response.json(reply("Changelog setup could not finish. Check Manage Channels permission and Cloudflare logs."));
+      }
+    }
+    if (cmd === "post-update") {
+      const permissions = BigInt(interaction.member?.permissions || "0");
+      if ((permissions & 32n) !== 32n) return Response.json(reply("Manage Server permission is required to post official updates."));
+      if (!interaction.guild_id) return Response.json(reply("Use this command inside your server."));
+      try {
+        const result = await setupChangelog(env, interaction.guild_id);
+        const title = interaction.data.options?.find(o => o.name === "title")?.value || "Workshop Update";
+        const update = interaction.data.options?.find(o => o.name === "update")?.value || "";
+        await discord(env, "/channels/" + result.channel.id + "/messages", "POST", {
+          embeds: [{
+            color: 0xC93C46,
+            title: "🎅 SANTA'S WORKSHOP — OFFICIAL CHANGELOG",
+            description: "**" + title.replace(/\*/g, "") + "**\n\n" + update,
+            footer: { text: "Santa's Workshop • One complete grouped update" },
+            timestamp: new Date().toISOString()
+          }],
+          allowed_mentions: { parse: [] }
+        });
+        return Response.json(reply("🎄 Your complete grouped update was posted in <#" + result.channel.id + ">!"));
+      } catch (error) {
+        console.error(error);
+        return Response.json(reply("The update could not be posted. Check the bot's channel permissions and Cloudflare logs."));
       }
     }
     return Response.json(reply("Unknown command."));
