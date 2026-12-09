@@ -140,14 +140,14 @@ client.on("interactionCreate",async i=>{
     const isStaffSection=section.category==="🔒 STAFF WORKSHOP";
     const staffRoles=i.guild.roles.cache.filter(r=>["Santa's Helpers","Chief Elf"].includes(r.name));
     const staffOverwrites=isStaffSection?[
-     {id:i.guild.roles.everyone.id,type:0,deny:[PermissionFlagsBits.ViewChannel]},
+     {id:i.guild.id,type:0,deny:[PermissionFlagsBits.ViewChannel]},
      ...staffRoles.map(r=>({id:r.id,type:0,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]})),
      {id:client.user.id,type:1,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}
     ]:undefined;
     let parent=i.guild.channels.cache.find(c=>c.name===section.category&&c.type===ChannelType.GuildCategory);
     if(!parent){parent=await i.guild.channels.create({name:section.category,type:ChannelType.GuildCategory,permissionOverwrites:staffOverwrites,reason:"Santa Workshop community setup"});categories++;}
     else if(isStaffSection){
-     await parent.permissionOverwrites.edit(i.guild.roles.everyone.id,{ViewChannel:false},{type:0,reason:"Secure Santa staff category"});
+     await parent.permissionOverwrites.edit(i.guild.id,{ViewChannel:false},{type:0,reason:"Secure Santa staff category"});
      for(const role of staffRoles)await parent.permissionOverwrites.edit(role.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true},{type:0,reason:"Allow trusted Santa staff"});
      await parent.permissionOverwrites.edit(client.user.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageChannels:true},{type:1,reason:"Allow Santa bot access"});
     }
@@ -156,7 +156,7 @@ client.on("interactionCreate",async i=>{
      if(existing){
       if(isStaffSection){
        await existing.setParent(parent.id,{lockPermissions:false,reason:"Secure existing Santa staff channel"});
-       await existing.permissionOverwrites.edit(i.guild.roles.everyone.id,{ViewChannel:false},{type:0,reason:"Restrict Santa staff channel"});
+       await existing.permissionOverwrites.edit(i.guild.id,{ViewChannel:false},{type:0,reason:"Restrict Santa staff channel"});
        for(const role of staffRoles)await existing.permissionOverwrites.edit(role.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true},{type:0,reason:"Allow trusted Santa staff"});
        await existing.permissionOverwrites.edit(client.user.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageChannels:true},{type:1,reason:"Allow Santa bot access"});
       }
