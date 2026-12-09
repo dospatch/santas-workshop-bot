@@ -1,5 +1,5 @@
 require("dotenv").config();
-const {Client,GatewayIntentBits,PermissionFlagsBits,ChannelType,REST,Routes,SlashCommandBuilder}=require("discord.js");
+const {Client,GatewayIntentBits,PermissionFlagsBits,ChannelType,REST,Routes,SlashCommandBuilder,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle}=require("discord.js");
 const http=require("node:http");
 const {DISCORD_TOKEN,DISCORD_CLIENT_ID,DISCORD_GUILD_ID,SANTA_MAILBOX_CHANNEL_ID}=process.env;
 if(!DISCORD_TOKEN||!DISCORD_CLIENT_ID)throw new Error("Set DISCORD_TOKEN and DISCORD_CLIENT_ID");
@@ -7,9 +7,10 @@ const commands=[
  new SlashCommandBuilder().setName("santa").setDescription("Get a greeting from Santa"),
  new SlashCommandBuilder().setName("christmas-countdown").setDescription("Countdown to Christmas"),
  new SlashCommandBuilder().setName("letter-to-santa").setDescription("Send Santa a private wish letter").addStringOption(o=>o.setName("letter").setDescription("Your letter").setRequired(true).setMaxLength(1500)),
- new SlashCommandBuilder().setName("setup-santa").setDescription("Create starter roles and channels")
+ new SlashCommandBuilder().setName("setup-santa").setDescription("Create starter roles and channels"),
+ new SlashCommandBuilder().setName("welcome-setup").setDescription("Set up the welcome message and rules acceptance")
 ].map(c=>c.toJSON());
-const client=new Client({intents:[GatewayIntentBits.Guilds]});
+const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers]});
 const healthServer=http.createServer((req,res)=>{
  if(req.url==="/health"||req.url==="/"){
   const ready=client.isReady();
@@ -34,7 +35,7 @@ client.on("interactionCreate",async i=>{
    await mailbox.send({embeds:[{color:0xc62828,title:"📬 A New Letter to Santa",description:letter,footer:{text:"Santa's Workshop Mailbox"},timestamp:new Date().toISOString(),author:{name:"From: "+i.user.username}}]});
    return i.editReply("📬 Your letter was delivered to Santa's mailbox! Santa's helpers can now review it. 🎅");
   }
-  if(i.commandName==="setup-santa"){
+  if(i.commandName==="welcome-setup"){\n   if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});\n   await i.deferReply({ephemeral:true});\n   let category=i.guild.channels.cache.find(c=>c.name==="🎄 START HERE"&&c.type===ChannelType.GuildCategory);\n   if(!category)category=await i.guild.channels.create({name:"🎄 START HERE",type:ChannelType.GuildCategory,reason:"Santa welcome setup"});\n   let channel=i.guild.channels.cache.find(c=>c.name==="welcome"&&c.type===ChannelType.GuildText);\n   if(!channel)channel=await i.guild.channels.create({name:"welcome",type:ChannelType.GuildText,parent:category.id,topic:"Welcome new members to Santa’s Workshop",reason:"Santa welcome setup"});\n   const embed=new EmbedBuilder().setColor(0xc62828).setTitle("🎅 Welcome to Santa’s Workshop! 🎄").setDescription("We’re glad you’re here!\n\n📜 Read **#rules**\n🧭 Check **#server-guide**\n🎁 Join the holiday fun\n\nPress the button below to accept the rules and receive the **Nice List** role.");\n   const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("santa_accept_rules").setLabel("I Accept the Rules 🎄").setStyle(ButtonStyle.Success));\n   await channel.send({embeds:[embed],components:[row]});\n   return i.editReply("🎅 Welcome setup is ready! Created "+(channel.name==="welcome"?1:0)+" welcome channel if needed and posted the welcome/rules acceptance panel. New members will receive a welcome message.");\n  }\n  if(i.commandName==="setup-santa"){
    if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});
    await i.deferReply({ephemeral:true});
    let roles=0,channels=0,categories=0;
