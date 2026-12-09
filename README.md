@@ -20,25 +20,25 @@ A festive community bot with a companion website — choose a lightweight Cloudf
 
 | 🎄 Feature | Description |
 | --- | --- |
-| Santa greeting | A festive \x60/santa\x60 welcome message. |
-| Christmas countdown | \x60/christmas-countdown\x60 counts down to Christmas Day. |
-| Letters to Santa | \x60/letter-to-santa\x60; handling depends on the hosting edition. |
-| Server setup | \x60/setup-santa\x60 creates a starter roles-and-channels layout. |
-| Welcome & rules panel | \x60/welcome-setup\x60 — Node.js Gateway edition. |
-| Festive self-roles | \x60/self-roles\x60 — Node.js Gateway edition, with interactive buttons. |
-| Companion website | Static website and changelog pages in \x60website/\x60, deployable on Vercel. |
+| Santa greeting | A festive `/santa` welcome message. |
+| Christmas countdown | `/christmas-countdown` counts down to Christmas Day. |
+| Letters to Santa | `/letter-to-santa`; handling depends on the hosting edition. |
+| Server setup | `/setup-santa` creates a starter roles-and-channels layout. |
+| Welcome & rules panel | `/welcome-setup` — Node.js Gateway edition. |
+| Festive self-roles | `/self-roles` — Node.js Gateway edition, with interactive buttons. |
+| Companion website | Static website and changelog pages in `website/`, deployable on Vercel. |
 | Two hosting paths | Cloudflare Workers interactions bot or a Node.js Gateway bot on Render. |
 
 ## 🤖 Commands
 
 | Command | Cloudflare Workers | Node.js Gateway |
 | --- | :---: | :---: |
-| \x60/santa\x60 | ✅ | ✅ |
-| \x60/christmas-countdown\x60 | ✅ | ✅ |
-| \x60/letter-to-santa\x60 | Starter response; not saved | Can forward to a private mailbox channel |
-| \x60/setup-santa\x60 | Starter layout | Server layout setup |
-| \x60/welcome-setup\x60 | — | ✅ |
-| \x60/self-roles\x60 | — | ✅ |
+| `/santa` | ✅ | ✅ |
+| `/christmas-countdown` | ✅ | ✅ |
+| `/letter-to-santa` | Starter response; not saved | Can forward to a private mailbox channel |
+| `/setup-santa` | Starter layout | Server layout setup |
+| `/welcome-setup` | — | ✅ |
+| `/self-roles` | — | ✅ |
 
 > Setup commands require **Manage Server**. Server setup also needs **Manage Roles** and **Manage Channels**. Keep the bot's role above the roles it needs to manage.
 
@@ -48,17 +48,17 @@ A festive community bot with a companion website — choose a lightweight Cloudf
 | --- | --- |
 | Request-driven Discord interactions | Persistent Discord Gateway connection |
 | No continuously running process | Requires a host that keeps the process running |
-| Source: \x60cloudflare/worker.js\x60 | Source: \x60src/index.js\x60 |
+| Source: `cloudflare/worker.js` | Source: `src/index.js` |
 | Best for lightweight slash-command handling | Best for interactive features and mailbox forwarding |
 
 ### Website — Vercel
 
-The static companion site lives in \x60website/\x60.
+The static companion site lives in `website/`.
 
-- **Repository:** \x60dospatch/santas-workshop-bot\x60
-- **Root Directory:** \x60website\x60
-- **Framework Preset:** \x60Other\x60
-- **Output Directory:** \x60. \x60
+- **Repository:** `dospatch/santas-workshop-bot`
+- **Root Directory:** `website`
+- **Framework Preset:** `Other`
+- **Output Directory:** `.`
 
 The bot host and website deployment are separate services.
 
@@ -68,29 +68,29 @@ The bot host and website deployment are separate services.
 
 **Requirements:** Node.js 20+ and npm.
 
-\x60\x60\x60bash
+```bash
 npm install
-\x60\x60\x60
+```
 
-Create a local \x60.env\x60 file (never commit it):
+Create a local `.env` file (never commit it):
 
-\x60\x60\x60env
+```env
 DISCORD_TOKEN=your_bot_token
 DISCORD_CLIENT_ID=1580008233995735153
 DISCORD_GUILD_ID=your_test_server_id
 SANTA_MAILBOX_CHANNEL_ID=your_private_mailbox_channel_id
-\x60\x60\x60
+```
 
 Start the bot:
 
-\x60\x60\x60bash
+```bash
 npm start
-\x60\x60\x60
+```
 
-For Render, connect this repository as a Web Service and use the repository's \x60render.yaml\x60 configuration, or set:
+For Render, connect this repository as a Web Service and use the repository's `render.yaml` configuration, or set:
 
-- **Build command:** \x60npm install\x60
-- **Start command:** \x60npm start\x60
+- **Build command:** `npm install`
+- **Start command:** `npm start`
 
 Check Render logs for successful login and command registration.
 
@@ -98,8 +98,8 @@ Check Render logs for successful login and command registration.
 
 The Worker uses Discord's HTTP Interactions endpoint. It does not use a persistent Gateway connection.
 
-1. Create a Worker named \x60santas-workshop-bot\x60 in Cloudflare Workers & Pages.
-2. Deploy the code from \x60cloudflare/worker.js\x60.
+1. Create a Worker named `santas-workshop-bot` in Cloudflare Workers & Pages.
+2. Deploy the code from `cloudflare/worker.js`.
 3. Add the secrets and variables below in **Settings → Variables and Secrets**.
 4. Configure the Discord **Interactions Endpoint URL** to the Worker URL and save it.
 5. Register commands using the protected endpoint below.
@@ -108,38 +108,38 @@ The Worker uses Discord's HTTP Interactions endpoint. It does not use a persiste
 
 | Name | Type | Purpose |
 | --- | --- | --- |
-| \x60DISCORD_PUBLIC_KEY\x60 | Secret | Application Public Key from the Discord Developer Portal (hex). |
-| \x60DISCORD_TOKEN\x60 | Secret | Bot token. Keep private. |
-| \x60REGISTRATION_SECRET\x60 | Secret | Long, random secret used to protect command registration. |
-| \x60DISCORD_CLIENT_ID\x60 | Variable | Application ID: \x601580008233995735153\x60. |
-| \x60DISCORD_GUILD_ID\x60 | Variable (optional) | Server ID; guild commands register faster during testing. |
+| `DISCORD_PUBLIC_KEY` | Secret | Application Public Key from the Discord Developer Portal (hex). |
+| `DISCORD_TOKEN` | Secret | Bot token. Keep private. |
+| `REGISTRATION_SECRET` | Secret | Long, random secret used to protect command registration. |
+| `DISCORD_CLIENT_ID` | Variable | Application ID: `1580008233995735153`. |
+| `DISCORD_GUILD_ID` | Variable (optional) | Server ID; guild commands register faster during testing. |
 
 Register the Worker commands with a POST request to:
 
-\x60\x60\x60text
+```text
 https://<your-worker-url>/register-commands
-\x60\x60\x60
+```
 
 Include this header:
 
-\x60\x60\x60text
+```text
 Authorization: Bearer <your REGISTRATION_SECRET>
-\x60\x60\x60
+```
 
-The Worker provides \x60GET /\x60 and \x60GET /health\x60 health checks. The Worker edition's letter command is a starter response: it does not store or forward letters.
+The Worker provides `GET /` and `GET /health` health checks. The Worker edition's letter command is a starter response: it does not store or forward letters.
 
 ## 🔐 Discord permissions & privacy
 
-- Invite with the \x60bot\x60 and \x60applications.commands\x60 OAuth2 scopes.
+- Invite with the `bot` and `applications.commands` OAuth2 scopes.
 - Grant only the permissions needed for your chosen features, including View Channels, Send Messages, Read Message History, Manage Roles, and Manage Channels as applicable.
 - Place the bot's role above the roles it should manage.
-- The Node.js edition creates restricted staff rooms for the trusted \x60Santa's Helpers\x60 and \x60Chief Elf\x60 roles and the bot. Review role membership and channel permissions directly in Discord.
-- If using \x60SANTA_MAILBOX_CHANNEL_ID\x60, configure that channel so only trusted helpers can read submitted letters.
-- Never commit \x60.env\x60, bot tokens, Discord public keys, or registration secrets.
+- The Node.js edition creates restricted staff rooms for the trusted `Santa's Helpers` and `Chief Elf` roles and the bot. Review role membership and channel permissions directly in Discord.
+- If using `SANTA_MAILBOX_CHANNEL_ID`, configure that channel so only trusted helpers can read submitted letters.
+- Never commit `.env`, bot tokens, Discord public keys, or registration secrets.
 
 ## 📁 Repository map
 
-\x60\x60\x60text
+```text
 .
 ├── .github/
 │   └── workflows/
@@ -156,16 +156,16 @@ The Worker provides \x60GET /\x60 and \x60GET /health\x60 health checks. The Wor
 ├── render.yaml              # Render service configuration
 ├── package.json
 └── README.md
-\x60\x60\x60
+```
 
 ## 🧰 Troubleshooting
 
 <details>
 <summary><strong>Slash commands are not appearing</strong></summary>
 
-- Confirm the bot was invited with the \x60applications.commands\x60 scope.
+- Confirm the bot was invited with the `applications.commands` scope.
 - Check command registration logs on Render or Cloudflare.
-- For guild testing, set \x60DISCORD_GUILD_ID\x60 to the intended server ID.
+- For guild testing, set `DISCORD_GUILD_ID` to the intended server ID.
 - Allow Discord time to propagate global commands.
 
 </details>
@@ -183,7 +183,7 @@ The Worker provides \x60GET /\x60 and \x60GET /health\x60 health checks. The Wor
 <summary><strong>Cloudflare endpoint verification fails</strong></summary>
 
 - Check that the Interactions Endpoint URL is the deployed Worker URL.
-- Verify \x60DISCORD_PUBLIC_KEY\x60 matches the application's Public Key.
+- Verify `DISCORD_PUBLIC_KEY` matches the application's Public Key.
 - Confirm the Worker is deployed and responding.
 
 </details>
@@ -192,7 +192,7 @@ The Worker provides \x60GET /\x60 and \x60GET /health\x60 health checks. The Wor
 <summary><strong>Render bot is offline</strong></summary>
 
 - Review service logs and environment variables.
-- Confirm \x60DISCORD_TOKEN\x60 and \x60DISCORD_CLIENT_ID\x60 are set correctly.
+- Confirm `DISCORD_TOKEN` and `DISCORD_CLIENT_ID` are set correctly.
 - The Node.js Gateway edition needs a host that keeps its process running; free hosting may sleep or have usage limits.
 
 </details>
