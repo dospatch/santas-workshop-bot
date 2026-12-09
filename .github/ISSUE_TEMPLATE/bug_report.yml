@@ -1,0 +1,51 @@
+name: 🎅 Bug report
+description: Report something in Santa's Workshop that is not working.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for helping improve Santa's Workshop! Please do not include tokens, private invite links, or personal information."
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Hosting edition
+      options:
+        - Cloudflare Workers
+        - Node.js Gateway (Render)
+        - Website (Vercel)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: issue
+    attributes:
+      label: What happened?
+      description: Explain the problem clearly.
+      placeholder: I expected... but instead...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run command...
+        2. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs (redacted)
+      description: Remove tokens, IDs that are private, and personal information before sharing.
+      render: text
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
+      placeholder: Commit SHA or release
+    validations:
+      required: false
