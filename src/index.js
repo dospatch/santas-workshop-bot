@@ -27,6 +27,9 @@ const commands=[
  new SlashCommandBuilder().setName("snowball-fight").setDescription("Start a friendly snowball fight"),
  new SlashCommandBuilder().setName("secret-santa").setDescription("Opt in or out of Secret Santa").addStringOption(o=>o.setName("action").setDescription("Join or leave").setRequired(true).addChoices({name:"Join",value:"join"},{name:"Leave",value:"leave"})),
  new SlashCommandBuilder().setName("advent-reward").setDescription("Claim today's Advent calendar reward"),
+ new SlashCommandBuilder().setName("leaderboard").setDescription("View the Workshop coin leaderboard"),
+ new SlashCommandBuilder().setName("ticket").setDescription("Open a private Workshop support ticket").addStringOption(o=>o.setName("reason").setDescription("What do you need help with?").setRequired(true).setMaxLength(500)),
+ new SlashCommandBuilder().setName("ticket-close").setDescription("Close the current support ticket"),
  new SlashCommandBuilder().setName("workshop-help").setDescription("Show Santa Workshop bot commands"),
  new SlashCommandBuilder().setName("workshop-changelog").setDescription("View the latest grouped Workshop updates"),
  new SlashCommandBuilder().setName("workshop-update").setDescription("Post one grouped Workshop update (staff)").addStringOption(o=>o.setName("added").setDescription("New features or additions").setRequired(false).setMaxLength(1000)).addStringOption(o=>o.setName("fixed").setDescription("Fixes and improvements").setRequired(false).setMaxLength(1000)).addStringOption(o=>o.setName("bugs").setDescription("Known bugs or issues").setRequired(false).setMaxLength(1000))
@@ -40,7 +43,7 @@ async function runDiscordNetworkDiagnostics(){
 }
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers]});
 const giveaways=new Map();
-const workshopProfiles=new Map(),dailyClaims=new Set(),adventClaims=new Set(),secretSantaMembers=new Set();
+const workshopProfiles=new Map(),dailyClaims=new Set(),adventClaims=new Set(),secretSantaMembers=new Set();\nconst workshopTickets=new Map();
 const triviaQuestions=[{q:"What color is Rudolph's nose?",a:["Blue","Red","Green"],correct:1},{q:"What goes on top of a Christmas tree?",a:["A star","A shoe","A bell"],correct:0},{q:"Which reindeer has a glowing nose?",a:["Dasher","Rudolph","Comet"],correct:1}];
 const events=new Map();
 function eventRows(ev){return new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("santa_event_rsvp_"+ev.id).setLabel("RSVP / Toggle Going").setStyle(ButtonStyle.Success).setEmoji("🎄"));}
