@@ -31,7 +31,7 @@ const healthServer=http.createServer((req,res)=>{
  return res.end(JSON.stringify({status:ready?"ok":"starting",service:"santas-workshop-bot",discord:ready?"connected":"disconnected",uptime_seconds:Math.floor(process.uptime())}));
 });
 healthServer.listen(Number(process.env.PORT)||3000,"0.0.0.0",()=>console.log("🎄 Health endpoint listening on port "+(Number(process.env.PORT)||3000)));
-client.once("ready",async()=>{console.log("🎅 Santa online: "+client.user.tag);try{const rest=new REST({version:"10"}).setToken(DISCORD_TOKEN);await rest.put(DISCORD_GUILD_ID?Routes.applicationGuildCommands(DISCORD_CLIENT_ID,DISCORD_GUILD_ID):Routes.applicationCommands(DISCORD_CLIENT_ID),{body:commands});console.log("Commands registered");}catch(e){console.error("Command registration:",e)}});
+client.once("clientReady",async()=>{console.log("🎅 Santa online: "+client.user.tag);try{const rest=new REST({version:"10"}).setToken(DISCORD_TOKEN);await rest.put(DISCORD_GUILD_ID?Routes.applicationGuildCommands(DISCORD_CLIENT_ID,DISCORD_GUILD_ID):Routes.applicationCommands(DISCORD_CLIENT_ID),{body:commands});console.log("Commands registered");}catch(e){console.error("Command registration:",e)}});
 client.on("guildMemberAdd",async member=>{try{const channel=member.guild.channels.cache.find(c=>c.name==="welcome"&&c.isTextBased());if(channel)await channel.send({embeds:[new EmbedBuilder().setColor(0xc62828).setTitle("🎅 A new visitor at the Workshop!").setDescription("Welcome "+member+"! 🎄 Please read the rules and press the acceptance button in this channel to join the Nice List.").setThumbnail(member.user.displayAvatarURL({size:256})).setTimestamp()]});}catch(e){console.error("Welcome member event:",e);}});
 client.on("interactionCreate",async i=>{
  try{
