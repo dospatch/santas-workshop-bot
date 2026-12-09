@@ -11,8 +11,14 @@ const commands=[
  new SlashCommandBuilder().setName("welcome-setup").setDescription("Set up the welcome message and rules acceptance"),
  new SlashCommandBuilder().setName("self-roles").setDescription("Post the festive community self-roles panel"),
  new SlashCommandBuilder().setName("workshop-stats").setDescription("View live Santa Workshop server statistics")
+,
+ new SlashCommandBuilder().setName("giveaway").setDescription("Start a festive giveaway").addStringOption(o=>o.setName("prize").setDescription("What is being given away?").setRequired(true).setMaxLength(200)).addIntegerOption(o=>o.setName("duration").setDescription("Duration in minutes (1–10080)").setRequired(true).setMinValue(1).setMaxValue(10080)).addIntegerOption(o=>o.setName("winners").setDescription("Number of winners (1–10)").setRequired(true).setMinValue(1).setMaxValue(10)),
+ new SlashCommandBuilder().setName("giveaway-end").setDescription("End a giveaway early").addStringOption(o=>o.setName("message_id").setDescription("Giveaway message ID").setRequired(true))
 ].map(c=>c.toJSON());
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers]});
+const giveaways=new Map();
+function giveawayEmbed(g){return new EmbedBuilder().setColor(0xf5d88a).setTitle("🎁 Santa’s Workshop Giveaway").setDescription("**Prize:** "+g.prize+"\n**Hosted by:** <@"+g.hostId+">\n**Winners:** "+g.winnerCount+"\n**Entries:** "+g.entries.size+"\n\nPress 🎄 Enter Giveaway to join!").setFooter({text:g.ended?"Giveaway ended":"Ends"}).setTimestamp(g.endAt);}
+async function finishGiveaway(g,message){if(g.ended)return;g.ended=true;if(g.timer)clearTimeout(g.timer);const entrants=[...g.entries];const picked=[];while(entrants.length&&picked.length<g.winnerCount){picked.push(entrants.splice(Math.floor(Math.random()*entrants.length),1)[0]);}const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("santa_giveaway_enter_"+g.id).setLabel("Giveaway Ended").setStyle(ButtonStyle.Secondary).setEmoji("🎄").setDisabled(true));const embed=giveawayEmbed(g).setDescription("**Prize:** "+g.prize+"\n**Hosted by:** <@"+g.hostId+">\n**Entries:** "+g.entries.size+"\n\n"+(picked.length?"🎉 **Winner(s):** "+picked.map(id=>"<@"+id+">").join(", "):"No entries this time!"));await message.edit({embeds:[embed],components:[row]}).catch(console.error);if(picked.length)await message.channel.send("🎉 Congratulations "+picked.map(id=>"<@"+id+">").join(", ")+"! You won **"+g.prize+"**!");else await message.channel.send("🎁 Giveaway ended with no entries.");giveaways.delete(g.id);}
 const healthServer=http.createServer((req,res)=>{
  const ready=client.isReady();
  res.writeHead(ready?200:503,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"});
@@ -22,6 +28,7 @@ healthServer.listen(Number(process.env.PORT)||3000,"0.0.0.0",()=>console.log("�
 client.once("ready",async()=>{console.log("🎅 Santa online: "+client.user.tag);try{const rest=new REST({version:"10"}).setToken(DISCORD_TOKEN);await rest.put(DISCORD_GUILD_ID?Routes.applicationGuildCommands(DISCORD_CLIENT_ID,DISCORD_GUILD_ID):Routes.applicationCommands(DISCORD_CLIENT_ID),{body:commands});console.log("Commands registered");}catch(e){console.error("Command registration:",e)}});
 client.on("interactionCreate",async i=>{
  try{
+  if(i.isButton()&&i.customId.startsWith("santa_giveaway_enter_")){const id=i.customId.slice("santa_giveaway_enter_".length),g=giveaways.get(id);if(!g||g.ended)return i.reply({content:"This giveaway has already ended.",ephemeral:true});if(g.entries.has(i.user.id))return i.reply({content:"🎄 You’re already entered!",ephemeral:true});g.entries.add(i.user.id);await i.message.edit({embeds:[giveawayEmbed(g)]});return i.reply({content:"🎁 You’re entered in the giveaway! Good luck!",ephemeral:true});}
   if(i.isButton()&&i.customId.startsWith("santa_role_")){
    const roleNames={elf:"Elf Team",reindeer:"Reindeer Crew",events:"Holiday Event Team"};
    const roleName=roleNames[i.customId.slice("santa_role_".length)];
@@ -33,6 +40,16 @@ client.on("interactionCreate",async i=>{
   }
   if(!i.isChatInputCommand())return;
   if(i.commandName==="santa")return i.reply({content:"🎅 Ho ho ho! Welcome to Santa's Workshop! 🎄",ephemeral:true});
+  if(i.commandName==="giveaway"){
+   if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required to start a giveaway.",ephemeral:true});
+   const prize=i.options.getString("prize",true),duration=i.options.getInteger("duration",true),winnerCount=i.options.getInteger("winners",true),id=Date.now().toString(36)+Math.random().toString(36).slice(2,7),endAt=Date.now()+duration*60000;
+   const g={id,prize,hostId:i.user.id,winnerCount,endAt,entries:new Set(),ended:false,timer:null};const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("santa_giveaway_enter_"+id).setLabel("Enter Giveaway").setStyle(ButtonStyle.Success).setEmoji("🎄"));
+   const msg=await i.reply({embeds:[giveawayEmbed(g)],components:[row],fetchReply:true});g.messageId=msg.id;g.channelId=msg.channelId;g.timer=setTimeout(()=>finishGiveaway(g,msg),duration*60000);giveaways.set(id,g);return;
+  }
+  if(i.commandName==="giveaway-end"){
+   if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required to end a giveaway.",ephemeral:true});
+   const messageId=i.options.getString("message_id",true);const g=[...giveaways.values()].find(x=>x.messageId===messageId);if(!g)return i.reply({content:"I can’t find an active giveaway for that message ID. Active giveaways are kept in bot memory and may be lost after a restart.",ephemeral:true});const message=await i.channel.messages.fetch(messageId).catch(()=>null);if(!message)return i.reply({content:"Giveaway message not found in this channel.",ephemeral:true});await i.reply({content:"🎁 Ending giveaway…",ephemeral:true});await finishGiveaway(g,message);return;
+  }
   if(i.commandName==="workshop-stats"){
    const guild=i.guild;
    const embed=new EmbedBuilder().setColor(0x2e7d32).setTitle("Santa's Workshop — Live Stats").setThumbnail(guild.iconURL({size:256})||null).addFields(
