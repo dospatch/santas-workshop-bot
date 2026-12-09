@@ -128,8 +128,8 @@ client.on("interactionCreate",async i=>{
    await i.deferReply({ephemeral:true});
    let category=i.guild.channels.cache.find(c=>c.name==="🎄 START HERE"&&c.type===ChannelType.GuildCategory);
    if(!category)category=await i.guild.channels.create({name:"🎄 START HERE",type:ChannelType.GuildCategory,reason:"Santa welcome setup"});
-   let channel=i.guild.channels.cache.find(c=>c.name==="welcome"&&c.type===ChannelType.GuildText);
-   if(!channel)channel=await i.guild.channels.create({name:"welcome",type:ChannelType.GuildText,parent:category.id,topic:"Welcome new members to Santa’s Workshop",reason:"Santa welcome setup"});
+   let channel=i.guild.channels.cache.find(c=>(c.name==="welcome"||c.name==="👋・welcome")&&c.type===ChannelType.GuildText);
+   if(!channel)channel=await i.guild.channels.create({name:"👋・welcome",type:ChannelType.GuildText,parent:category.id,topic:"Welcome new members to Santa’s Workshop",reason:"Santa welcome setup"});
    const embed=new EmbedBuilder().setColor(0xc62828).setTitle("🎅 Welcome to Santa’s Workshop! 🎄").setDescription("We’re glad you’re here!\\n\\n📜 Read **#rules**\\n🧭 Check **#server-guide**\\n🎁 Join the holiday fun\\n\\nPress the button below to accept the rules and receive the **Nice List** role.");
    const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("santa_accept_rules").setLabel("I Accept the Rules 🎄").setStyle(ButtonStyle.Success));
    await channel.send({embeds:[embed],components:[row]});
