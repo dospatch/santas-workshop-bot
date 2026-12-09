@@ -46,7 +46,7 @@ async function setupGuild(env, guildId) {
     let parent = channels.find(c => c.name === group.category && c.type === 4);
     if (!parent) { parent = await discord(env, "/guilds/" + guildId + "/channels", "POST", { name: group.category, type: 4 }); madeChannels++; }
     for (const name of group.channels) {
-      if (!channels.some(c => c.name === name && c.type === 0 && c.parent_id === parent.id)) {
+      if (!channels.some(c => c.name === name && c.type === 0)) {
         await discord(env, "/guilds/" + guildId + "/channels", "POST", { name, type: 0, parent_id: parent.id });
         madeChannels++;
       }
