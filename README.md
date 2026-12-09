@@ -142,10 +142,15 @@ The Worker provides `GET /` and `GET /health` health checks. The Worker edition'
 ```text
 .
 ├── .github/
+│   ├── ISSUE_TEMPLATE/      # Guided bug report
+│   ├── PULL_REQUEST_TEMPLATE.md
 │   └── workflows/
 │       └── pages.yml        # GitHub Pages workflow
 ├── cloudflare/
 │   └── worker.js            # Discord interactions Worker
+├── docs/
+│   ├── COMMANDS.md          # Slash-command reference
+│   └── DEPLOYMENT.md        # Render, Cloudflare & Vercel guide
 ├── src/
 │   └── index.js             # Node.js Gateway bot
 ├── website/
