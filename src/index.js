@@ -160,4 +160,7 @@ client.on("interactionCreate",async i=>{
   }
  }catch(e){console.error(e);const msg="Something went wrong. Check bot logs.";if(i.deferred||i.replied)await i.followUp({content:msg,ephemeral:true}).catch(()=>{});else await i.reply({content:msg,ephemeral:true}).catch(()=>{});}
 });
-client.login(DISCORD_TOKEN).catch(e=>{console.error("Discord Gateway login failed:",e);});
+console.log("🔌 Starting Discord Gateway login...");
+client.login(DISCORD_TOKEN).then(()=>console.log("🔐 Discord Gateway login promise resolved.")).catch(e=>{console.error("Discord Gateway login failed:",e);});
+process.on("unhandledRejection",reason=>console.error("Unhandled promise rejection:",reason));
+process.on("uncaughtException",error=>console.error("Uncaught exception:",error));
