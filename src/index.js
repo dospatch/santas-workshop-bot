@@ -19,6 +19,13 @@ const commands=[
  new SlashCommandBuilder().setName("suggestion").setDescription("Submit an idea for Santa’s Workshop").addStringOption(o=>o.setName("idea").setDescription("Your suggestion").setRequired(true).setMaxLength(1000)),
  new SlashCommandBuilder().setName("workshop-help").setDescription("Show Santa Workshop bot commands")
 ].map(c=>c.toJSON());
+const dns=require("node:dns").promises;
+async function runDiscordNetworkDiagnostics(){
+ console.log("🧪 Starting Discord network/auth diagnostics (token values will not be logged)...");
+ try{const addresses=await dns.lookup("gateway.discord.gg",{all:true});console.log("🌐 DNS gateway.discord.gg resolved:",JSON.stringify(addresses.map(a=>({address:a.address,family:a.family}))));}catch(e){console.error("❌ Discord Gateway DNS lookup failed:",e.code||e.name,e.message);}
+ try{const response=await fetch("https://discord.com/api/v10/gateway",{signal:AbortSignal.timeout(12000)});console.log("🌍 Public Discord API connectivity:",response.status,response.ok?"OK":"NOT OK");const body=await response.json().catch(()=>({}));if(response.ok)console.log("🌍 Public Gateway endpoint returned a URL:",Boolean(body.url));else console.error("🌍 Public API response detail:",body.message||"no message",body.code||"no code");}catch(e){console.error("❌ Public Discord API request failed:",e.name,e.message);}
+ try{const response=await fetch("https://discord.com/api/v10/users/@me",{headers:{Authorization:"Bot "+DISCORD_TOKEN},signal:AbortSignal.timeout(12000)});const body=await response.json().catch(()=>({}));console.log("🔐 Bot token REST authentication:",response.status,response.ok?"VALID":"REJECTED");if(!response.ok)console.error("🔐 Discord authentication response:",body.message||"no message","code:",body.code??"none");else console.log("🔐 Discord returned authenticated bot account data (details withheld).");}catch(e){console.error("❌ Bot token REST authentication request failed:",e.name,e.message);}
+}
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers]});
 const giveaways=new Map();
 const events=new Map();
@@ -162,6 +169,7 @@ client.on("interactionCreate",async i=>{
   }
  }catch(e){console.error(e);const msg="Something went wrong. Check bot logs.";if(i.deferred||i.replied)await i.followUp({content:msg,ephemeral:true}).catch(()=>{});else await i.reply({content:msg,ephemeral:true}).catch(()=>{});}
 });
+runDiscordNetworkDiagnostics().catch(e=>console.error("Diagnostics unexpectedly failed:",e));
 console.log("🔌 Starting Discord Gateway login...");
 client.login(DISCORD_TOKEN).then(()=>console.log("🔐 Discord Gateway login promise resolved.")).catch(e=>{console.error("Discord Gateway login failed:",e);});
 process.on("unhandledRejection",reason=>console.error("Unhandled promise rejection:",reason));
