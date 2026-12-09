@@ -1,30 +1,62 @@
-# 🎅 Command Reference
+# 🎅 Santa's Workshop — Command Reference
 
-This page documents the slash commands described by Santa's Workshop.
+This reference follows the Node.js Gateway bot command registrations in `src/index.js`. Commands appear in Discord after the bot starts and registers them.
 
-## Shared commands
+## 🎄 Community commands
 
-| Command | Description |
+| Command | What it does |
 | --- | --- |
-| `/santa` | Sends Santa's festive greeting. |
-| `/christmas-countdown` | Shows the days remaining until Christmas. |
-| `/letter-to-santa` | Accepts a wish letter. The handling differs by hosting edition. |
-| `/setup-santa` | Creates a starter roles-and-channels layout. |
+| `/santa` | Get a festive greeting from Santa. |
+| `/christmas-countdown` | See the countdown to Christmas. |
+| `/letter-to-santa` | Send a wish letter. Forwarding depends on the configured mailbox channel. |
+| `/workshop-stats` | View live server member, channel, and role statistics. |
+| `/workshop-profile` | View your Workshop coins, check-ins, and Nice/Naughty status. |
+| `/wish-list` | Share your holiday wishes. |
+| `/workshop-coins` | Check your coin balance. |
+| `/daily-gift` | Claim the daily coin gift. |
+| `/christmas-trivia` | Answer a Christmas trivia question for coins. |
+| `/snowball-fight` | Play the snowball mini-game. |
+| `/secret-santa action:Join/Leave` | Opt into or out of the Secret Santa activity. |
+| `/advent-reward` | Claim today's Advent reward. |
+| `/leaderboard` | View the Workshop coin leaderboard. |
+| `/ticket reason:<reason>` | Open a private support ticket. |
+| `/ticket-close` | Close the current support ticket. |
+| `/workshop-help` | Display the bot command guide. |
+| `/workshop-changelog` | View recent grouped updates from the changelog channel. |
 
-## Node.js Gateway commands
+## 🎁 Events and community contributions
 
-| Command | Description |
+| Command | What it does |
 | --- | --- |
-| `/welcome-setup` | Posts the welcome and rules panel. |
-| `/self-roles` | Posts interactive buttons for joining or leaving festive teams. |
+| `/giveaway prize:<prize> duration:<minutes> winners:<count>` | Start a giveaway with entry button and winner selection. |
+| `/giveaway-end message_id:<id>` | End a giveaway early. |
+| `/workshop-event title:<title> details:<details> when:<when>` | Post an event with RSVP toggle. |
+| `/suggestion idea:<idea>` | Submit a community suggestion. |
 
-## Required permissions
+## 🛠️ Server setup and staff tools
 
-Server setup commands require **Manage Server**. The bot also needs **Manage Roles** and **Manage Channels** for the server layout actions. Keep the bot's role above the roles it needs to manage.
+| Command | What it does |
+| --- | --- |
+| `/setup-santa` | Create the starter roles and channels; setup is designed to retain existing items. |
+| `/workshop-permissions` | Repair staff role and channel permissions. |
+| `/welcome-setup` | Configure the welcome message and rules acceptance panel. |
+| `/self-roles` | Post the festive self-role buttons. |
+| `/nice-naughty member:<member> list:<Nice/Naughty>` | Assign a member to a seasonal list. |
+| `/workshop-update added:<text> fixed:<text> bugs:<text>` | Staff publishes one grouped changelog message with any supplied sections. |
 
-## Letter behavior & privacy
+## Permissions
 
-- **Cloudflare Workers:** `/letter-to-santa` returns a starter response. It does not save or forward letters.
-- **Node.js Gateway:** letters can be forwarded to the configured `SANTA_MAILBOX_CHANNEL_ID` channel. Restrict that channel to trusted helpers.
+- Server setup and permission repair require appropriate Discord permissions; setup actions need **Manage Roles** and **Manage Channels**.
+- Posting a grouped update requires **Manage Server**.
+- Ticket access is limited to the ticket requester, the bot, and configured Workshop staff roles.
+- Place the bot's role above roles it needs to manage. Discord role hierarchy can block changes even when permissions appear enabled.
 
-Please verify role permissions and private-channel access directly in Discord after setup.
+## Data persistence note
+
+The current Gateway implementation stores several gameplay records (including coin profiles, daily/advent claims, Secret Santa signups, tickets, trivia state, giveaways, and event RSVPs) in process memory. These records can reset when the bot restarts or redeploys. Treat the features as a starter implementation, not durable storage.
+
+## Letter privacy
+
+- **Cloudflare Workers edition:** the letter command returns a starter response and does not save or forward letters.
+- **Node.js Gateway edition:** letters can be forwarded to the configured `SANTA_MAILBOX_CHANNEL_ID`; restrict that channel to trusted helpers.
+
