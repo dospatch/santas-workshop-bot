@@ -17,7 +17,9 @@ const commands=[
 ,
  new SlashCommandBuilder().setName("workshop-event").setDescription("Post a festive event with RSVP buttons").addStringOption(o=>o.setName("title").setDescription("Event title").setRequired(true).setMaxLength(100)).addStringOption(o=>o.setName("details").setDescription("Event details").setRequired(true).setMaxLength(1000)).addStringOption(o=>o.setName("when").setDescription("When the event happens").setRequired(true).setMaxLength(100)),
  new SlashCommandBuilder().setName("suggestion").setDescription("Submit an idea for Santa’s Workshop").addStringOption(o=>o.setName("idea").setDescription("Your suggestion").setRequired(true).setMaxLength(1000)),
- new SlashCommandBuilder().setName("workshop-help").setDescription("Show Santa Workshop bot commands")
+ new SlashCommandBuilder().setName("workshop-help").setDescription("Show Santa Workshop bot commands"),
+ new SlashCommandBuilder().setName("workshop-changelog").setDescription("View the latest grouped Workshop updates"),
+ new SlashCommandBuilder().setName("workshop-update").setDescription("Post one grouped Workshop update (staff)").addStringOption(o=>o.setName("added").setDescription("New features or additions").setRequired(false).setMaxLength(1000)).addStringOption(o=>o.setName("fixed").setDescription("Fixes and improvements").setRequired(false).setMaxLength(1000)).addStringOption(o=>o.setName("bugs").setDescription("Known bugs or issues").setRequired(false).setMaxLength(1000))
 ].map(c=>c.toJSON());
 const dns=require("node:dns").promises;
 async function runDiscordNetworkDiagnostics(){
@@ -65,6 +67,27 @@ client.on("interactionCreate",async i=>{
   }
   if(!i.isChatInputCommand())return;
   if(i.commandName==="santa")return i.reply({content:"🎅 Ho ho ho! Welcome to Santa's Workshop! 🎄",ephemeral:true});
+  if(i.commandName==="workshop-changelog"){
+   const channel=i.guild.channels.cache.find(c=>["changelog","workshop-updates"].includes(c.name)&&c.isTextBased());
+   if(!channel)return i.reply({content:"📜 I couldn't find #changelog. An admin can add it with /setup-santa.",ephemeral:true});
+   const recent=await channel.messages.fetch({limit:5}).catch(()=>null);
+   if(!recent||!recent.size)return i.reply({content:"📜 The Workshop changelog is empty for now.",ephemeral:true});
+   const lines=[...recent.values()].filter(m=>m.embeds.length||m.content).slice(0,5).map(m=>{const e=m.embeds[0];return "• **"+(e?.title||"Workshop update")+"** — "+((e?.description||m.content||"").replace(/\\s+/g," ").slice(0,220));});
+   return i.reply({content:"📜 **Latest Santa’s Workshop Updates**\\n"+(lines.join("\\n")||"No updates yet.")+"\\n\\nSee <#"+channel.id+"> for the full grouped updates.",ephemeral:true});
+  }
+  if(i.commandName==="workshop-update"){
+   if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required to post Workshop updates.",ephemeral:true});
+   const added=i.options.getString("added"),fixed=i.options.getString("fixed"),bugs=i.options.getString("bugs");
+   if(!added&&!fixed&&!bugs)return i.reply({content:"Add at least one section: Added, Fixed, or Bugs.",ephemeral:true});
+   const channel=i.guild.channels.cache.find(c=>["changelog","workshop-updates"].includes(c.name)&&c.isTextBased());
+   if(!channel)return i.reply({content:"📜 I couldn't find #changelog. An admin can add it with /setup-santa.",ephemeral:true});
+   const embed=new EmbedBuilder().setColor(0xf5d88a).setTitle("🎅 Santa’s Workshop — Update").setDescription("One grouped update from the Workshop team.").setTimestamp().setFooter({text:"Santa’s Workshop Changelog"});
+   if(added)embed.addFields({name:"✨ Added",value:added});
+   if(fixed)embed.addFields({name:"🛠️ Fixed",value:fixed});
+   if(bugs)embed.addFields({name:"🐛 Bugs / Known Issues",value:bugs});
+   await channel.send({embeds:[embed]});
+   return i.reply({content:"🎄 Your grouped update was posted in <#"+channel.id+"> as one message.",ephemeral:true});
+  }
   if(i.commandName==="workshop-help"){const e=new EmbedBuilder().setColor(0xc62828).setTitle("🎅 Santa’s Workshop Commands").setDescription("`/santa` — Santa greeting\\n`/christmas-countdown` — Countdown\\n`/letter-to-santa` — Send a wish letter\\n`/workshop-stats` — Live server stats\\n`/giveaway` — Start giveaway (staff)\\n`/giveaway-end` — End giveaway (staff)\\n`/workshop-event` — Create RSVP event (staff)\\n`/suggestion` — Submit community idea\\n`/self-roles` — Role panel (staff)\\n`/setup-santa` — Server setup (staff)\\n`/welcome-setup` — Welcome panel (staff)");return i.reply({embeds:[e],ephemeral:true});}
   if(i.commandName==="workshop-event"){if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});const title=i.options.getString("title",true),details=i.options.getString("details",true),when=i.options.getString("when",true),id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);const embed=new EmbedBuilder().setColor(0x2e7d32).setTitle("🎄 "+title).setDescription(details+"\\n\\n📅 **When:** "+when+"\\n👥 **Going:** 0").setFooter({text:"Santa’s Workshop Event"});const ev={id,embed,details,when,attendees:new Set()};events.set(id,ev);return i.reply({embeds:[embed],components:[eventRows(ev)]});}
   if(i.commandName==="suggestion"){const idea=i.options.getString("idea",true),channel=i.guild.channels.cache.find(c=>c.name==="suggestions"&&c.isTextBased());if(!channel)return i.reply({content:"I couldn’t find #suggestions. An admin can run /setup-santa.",ephemeral:true});const embed=new EmbedBuilder().setColor(0xf5d88a).setTitle("💡 Workshop Suggestion").setDescription(idea).setFooter({text:"Submitted by "+i.user.username}).setTimestamp();await channel.send({embeds:[embed]});return i.reply({content:"🎁 Your suggestion was posted to #suggestions. Thank you!",ephemeral:true});}
@@ -132,7 +155,7 @@ client.on("interactionCreate",async i=>{
     {category:"🎄 START HERE",channels:[["rules","Workshop rules and community guidelines"],["introductions","Say hello to the workshop"],["server-guide","How to join the Christmas fun"],["announcements","Official Santa's Workshop announcements"]]},
     {category:"🎅 SANTA'S WORKSHOP",channels:[["elf-chat","Chat with fellow workshop helpers"],["north-pole-chat","General community chat"],["christmas-countdown","Countdown and Christmas excitement"],["holiday-memes","Christmas memes and fun"]]},
     {category:"📬 SANTA'S MAILROOM",channels:[["wish-lists","Share your holiday wish list"],["letters-to-santa","Send your letters to Santa"],["mailroom-updates","Mailbox and letter updates"]]},
-    {category:"🎁 EVENTS & ACTIVITIES",channels:[["holiday-events","Upcoming holiday events"],["giveaways","Community giveaways"],["festive-games","Christmas games and activities"],["photo-with-santa","Share festive photos"]]},
+    {category:"🎁 EVENTS & ACTIVITIES",channels:[["holiday-events","Upcoming holiday events"],["giveaways","Community giveaways"],["festive-games","Christmas games and activities"],["photo-with-santa","Share festive photos"],["changelog","Grouped Workshop updates and changelog"]]},
     {category:"🦌 HELP & SUPPORT",channels:[["help-desk","Ask for help with the server"],["suggestions","Ideas to improve the workshop"],["report-a-concern","Contact the workshop staff"]]},
     {category:"🔒 STAFF WORKSHOP",channels:[["staff-chat","Private staff coordination"],["staff-announcements","Staff-only notices"]]}
    ];
