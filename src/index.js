@@ -8,7 +8,8 @@ const commands=[
  new SlashCommandBuilder().setName("christmas-countdown").setDescription("Countdown to Christmas"),
  new SlashCommandBuilder().setName("letter-to-santa").setDescription("Send Santa a private wish letter").addStringOption(o=>o.setName("letter").setDescription("Your letter").setRequired(true).setMaxLength(1500)),
  new SlashCommandBuilder().setName("setup-santa").setDescription("Create starter roles and channels"),
- new SlashCommandBuilder().setName("welcome-setup").setDescription("Set up the welcome message and rules acceptance")
+ new SlashCommandBuilder().setName("welcome-setup").setDescription("Set up the welcome message and rules acceptance"),
+ new SlashCommandBuilder().setName("self-roles").setDescription("Post the festive community self-roles panel")
 ].map(c=>c.toJSON());
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers]});
 const healthServer=http.createServer((req,res)=>{
@@ -22,8 +23,17 @@ const healthServer=http.createServer((req,res)=>{
 healthServer.listen(Number(process.env.PORT)||3000,"0.0.0.0",()=>console.log("🎄 Health endpoint listening on port "+(Number(process.env.PORT)||3000)));
 client.once("ready",async()=>{console.log("🎅 Santa online: "+client.user.tag);try{const rest=new REST({version:"10"}).setToken(DISCORD_TOKEN);await rest.put(DISCORD_GUILD_ID?Routes.applicationGuildCommands(DISCORD_CLIENT_ID,DISCORD_GUILD_ID):Routes.applicationCommands(DISCORD_CLIENT_ID),{body:commands});console.log("Commands registered");}catch(e){console.error("Command registration:",e)}});
 client.on("interactionCreate",async i=>{
- if(!i.isChatInputCommand())return;
  try{
+  if(i.isButton()&&i.customId.startsWith("santa_role_")){
+   const roleNames={elf:"Elf Team",reindeer:"Reindeer Crew",events:"Holiday Event Team"};
+   const roleName=roleNames[i.customId.slice("santa_role_".length)];
+   if(!roleName)return i.reply({content:"That festive role button is not recognized.",ephemeral:true});
+   const role=i.guild.roles.cache.find(r=>r.name===roleName);
+   if(!role)return i.reply({content:"The "+roleName+" role is missing. Ask a server admin to run /setup-santa.",ephemeral:true});
+   if(i.member.roles.cache.has(role.id)){await i.member.roles.remove(role);return i.reply({content:"🎄 You have left the "+roleName+"!",ephemeral:true});}
+   await i.member.roles.add(role);return i.reply({content:"🎁 You joined "+roleName+"! Merry Christmas!",ephemeral:true});
+  }
+  if(!i.isChatInputCommand())return;
   if(i.commandName==="santa")return i.reply({content:"🎅 Ho ho ho! Welcome to Santa's Workshop! 🎄",ephemeral:true});
   if(i.commandName==="christmas-countdown"){const n=new Date(),t=new Date(n.getFullYear(),11,25);if(n>t)t.setFullYear(t.getFullYear()+1);return i.reply({content:"🎄 "+Math.ceil((t-n)/86400000)+" days until Christmas!",ephemeral:true});}
   if(i.commandName==="letter-to-santa"){
@@ -46,6 +56,16 @@ client.on("interactionCreate",async i=>{
    const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("santa_accept_rules").setLabel("I Accept the Rules 🎄").setStyle(ButtonStyle.Success));
    await channel.send({embeds:[embed],components:[row]});
    return i.editReply("🎅 Welcome setup is ready! The welcome channel and rules acceptance panel are configured. New members will receive a welcome message.");
+  }
+  if(i.commandName==="self-roles"){
+   if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});
+   const embed=new EmbedBuilder().setColor(0x2e7d32).setTitle("🎄 Choose Your Festive Team! 🎁").setDescription("Pick a role below to join a team. You can press a button again anytime to leave that team.\\n\\n🧝 **Elf Team** — help Santa in the workshop\\n🦌 **Reindeer Crew** — join the sleigh squad\\n🎉 **Holiday Event Team** — take part in festive events");
+   const row=new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("santa_role_elf").setLabel("🧝 Elf Team").setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId("santa_role_reindeer").setLabel("🦌 Reindeer Crew").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId("santa_role_events").setLabel("🎉 Holiday Events").setStyle(ButtonStyle.Secondary)
+   );
+   return i.reply({embeds:[embed],components:[row]});
   }
   if(i.commandName==="setup-santa"){
    if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});
