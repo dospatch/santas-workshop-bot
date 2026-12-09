@@ -32,6 +32,8 @@ const healthServer=http.createServer((req,res)=>{
 });
 healthServer.listen(Number(process.env.PORT)||3000,"0.0.0.0",()=>console.log("🎄 Health endpoint listening on port "+(Number(process.env.PORT)||3000)));
 client.on("error",e=>console.error("Discord client error:",e));
+client.on("debug",message=>{if(/gateway|websocket|heartbeat|identify|hello|session/i.test(message))console.log("Discord debug:",message);});
+setInterval(()=>{const shards=client.ws.shards.map(s=>({id:s.id,status:s.status,ping:s.ping}));console.log("⏱️ Discord connection check; clientReady:",client.isReady(),"wsStatus:",client.ws.status,"shards:",JSON.stringify(shards));},15000).unref();
 client.on("warn",message=>console.warn("Discord warning:",message));
 client.on("shardReady",id=>console.log("Discord Gateway shard ready:",id));
 client.on("shardReconnecting",id=>console.warn("Discord Gateway shard reconnecting:",id));
