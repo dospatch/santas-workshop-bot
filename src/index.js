@@ -79,7 +79,7 @@ client.on("interactionCreate",async i=>{
    if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required to post Workshop updates.",ephemeral:true});
    const added=i.options.getString("added"),fixed=i.options.getString("fixed"),bugs=i.options.getString("bugs");
    if(!added&&!fixed&&!bugs)return i.reply({content:"Add at least one section: Added, Fixed, or Bugs.",ephemeral:true});
-   const channel=i.guild.channels.cache.find(c=>["changelog","workshop-updates"].includes(c.name)&&c.isTextBased());
+   const channel=i.guild.channels.cache.find(c=>["changelog","workshop-updates","📜・changelog"].includes(c.name)&&c.isTextBased());
    if(!channel)return i.reply({content:"📜 I couldn't find #changelog. An admin can add it with /setup-santa.",ephemeral:true});
    const embed=new EmbedBuilder().setColor(0xf5d88a).setTitle("🎅 Santa’s Workshop — Update").setDescription("One grouped update from the Workshop team.").setTimestamp().setFooter({text:"Santa’s Workshop Changelog"});
    if(added)embed.addFields({name:"✨ Added",value:added});
