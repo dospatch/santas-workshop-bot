@@ -79,11 +79,32 @@ client.on("interactionCreate",async i=>{
     {category:"🔒 STAFF WORKSHOP",channels:[["staff-chat","Private staff coordination"],["staff-announcements","Staff-only notices"]]}
    ];
    for(const section of layout){
+    const isStaffSection=section.category==="🔒 STAFF WORKSHOP";
+    const staffRoles=i.guild.roles.cache.filter(r=>["Santa's Helpers","Chief Elf"].includes(r.name));
+    const staffOverwrites=isStaffSection?[
+     {id:i.guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},
+     ...staffRoles.map(r=>({id:r.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]})),
+     {id:client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}
+    ]:undefined;
     let parent=i.guild.channels.cache.find(c=>c.name===section.category&&c.type===ChannelType.GuildCategory);
-    if(!parent){parent=await i.guild.channels.create({name:section.category,type:ChannelType.GuildCategory,reason:"Santa Workshop community setup"});categories++;}
+    if(!parent){parent=await i.guild.channels.create({name:section.category,type:ChannelType.GuildCategory,permissionOverwrites:staffOverwrites,reason:"Santa Workshop community setup"});categories++;}
+    else if(isStaffSection){
+     await parent.permissionOverwrites.edit(i.guild.roles.everyone.id,{ViewChannel:false},{reason:"Secure Santa staff category"});
+     for(const role of staffRoles)await parent.permissionOverwrites.edit(role.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true},{reason:"Allow trusted Santa staff"});
+     await parent.permissionOverwrites.edit(client.user.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageChannels:true},{reason:"Allow Santa bot access"});
+    }
     for(const [name,topic] of section.channels){
-     if(i.guild.channels.cache.some(c=>c.name===name&&c.type===ChannelType.GuildText))continue;
-     await i.guild.channels.create({name,type:ChannelType.GuildText,parent:parent.id,topic,reason:"Santa Workshop community setup"});channels++;
+     const existing=i.guild.channels.cache.find(c=>c.name===name&&c.type===ChannelType.GuildText);
+     if(existing){
+      if(isStaffSection){
+       await existing.setParent(parent.id,{lockPermissions:false,reason:"Secure existing Santa staff channel"});
+       await existing.permissionOverwrites.edit(i.guild.roles.everyone.id,{ViewChannel:false},{reason:"Restrict Santa staff channel"});
+       for(const role of staffRoles)await existing.permissionOverwrites.edit(role.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true},{reason:"Allow trusted Santa staff"});
+       await existing.permissionOverwrites.edit(client.user.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageChannels:true},{reason:"Allow Santa bot access"});
+      }
+      continue;
+     }
+     await i.guild.channels.create({name,type:ChannelType.GuildText,parent:parent.id,topic,permissionOverwrites:staffOverwrites,reason:"Santa Workshop community setup"});channels++;
     }
    }
    return i.editReply("🎅 Workshop expansion finished! Created "+roles+" roles, "+categories+" categories, and "+channels+" channels. Existing items were left unchanged.");
