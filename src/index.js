@@ -13,12 +13,9 @@ const commands=[
 ].map(c=>c.toJSON());
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers]});
 const healthServer=http.createServer((req,res)=>{
- if(req.url==="/health"||req.url==="/"){
-  const ready=client.isReady();
-  res.writeHead(ready?200:503,{"content-type":"application/json; charset=utf-8"});
-  return res.end(JSON.stringify({status:ready?"ok":"starting",service:"santas-workshop-bot",discord:ready?"connected":"disconnected",uptime_seconds:Math.floor(process.uptime())}));
- }
- res.writeHead(404,{"content-type":"application/json"});res.end(JSON.stringify({error:"not_found"}));
+ const ready=client.isReady();
+ res.writeHead(ready?200:503,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"});
+ return res.end(JSON.stringify({status:ready?"ok":"starting",service:"santas-workshop-bot",discord:ready?"connected":"disconnected",uptime_seconds:Math.floor(process.uptime())}));
 });
 healthServer.listen(Number(process.env.PORT)||3000,"0.0.0.0",()=>console.log("🎄 Health endpoint listening on port "+(Number(process.env.PORT)||3000)));
 client.once("ready",async()=>{console.log("🎅 Santa online: "+client.user.tag);try{const rest=new REST({version:"10"}).setToken(DISCORD_TOKEN);await rest.put(DISCORD_GUILD_ID?Routes.applicationGuildCommands(DISCORD_CLIENT_ID,DISCORD_GUILD_ID):Routes.applicationCommands(DISCORD_CLIENT_ID),{body:commands});console.log("Commands registered");}catch(e){console.error("Command registration:",e)}});
