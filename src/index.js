@@ -40,6 +40,8 @@ async function runDiscordNetworkDiagnostics(){
 }
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers]});
 const giveaways=new Map();
+const workshopProfiles=new Map(),dailyClaims=new Set(),adventClaims=new Set(),secretSantaMembers=new Set();
+const triviaQuestions=[{q:"What color is Rudolph's nose?",a:["Blue","Red","Green"],correct:1},{q:"What goes on top of a Christmas tree?",a:["A star","A shoe","A bell"],correct:0},{q:"Which reindeer has a glowing nose?",a:["Dasher","Rudolph","Comet"],correct:1}];
 const events=new Map();
 function eventRows(ev){return new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("santa_event_rsvp_"+ev.id).setLabel("RSVP / Toggle Going").setStyle(ButtonStyle.Success).setEmoji("🎄"));}
 function giveawayEmbed(g){return new EmbedBuilder().setColor(0xf5d88a).setTitle("🎁 Santa’s Workshop Giveaway").setDescription("**Prize:** "+g.prize+"\n**Hosted by:** <@"+g.hostId+">\n**Winners:** "+g.winnerCount+"\n**Entries:** "+g.entries.size+"\n\nPress 🎄 Enter Giveaway to join!").setFooter({text:g.ended?"Giveaway ended":"Ends"}).setTimestamp(g.endAt);}
