@@ -159,8 +159,10 @@ client.on("interactionCreate",async i=>{
     {category:"🛠️ STAFF WORKSHOP",channels:[["🔒・staff-chat","Private staff coordination"],["📋・staff-announcements","Staff-only notices"],["📝・mod-logs","Moderation logs"],["🐛・bug-reports","Bot and website bug reports"],["📜・changelog","Grouped Workshop updates and changelog"]]},
     {category:"🔊 VOICE CHANNELS",channels:[["🔊・workshop-lounge","Community voice lounge",ChannelType.GuildVoice],["🎄・christmas-music","Festive voice hangout",ChannelType.GuildVoice],["🎁・santas-office","Santa’s office voice channel",ChannelType.GuildVoice]]}
    ];
+   const desiredCategoryNames=new Set(layout.map(section=>section.category));
+   const desiredChannelNames=new Set(layout.flatMap(section=>section.channels.map(item=>item[0])));
    for(const section of layout){
-    const isStaffSection=section.category==="🔒 STAFF WORKSHOP";
+    const isStaffSection=section.category==="🛠️ STAFF WORKSHOP";
     const staffRoles=i.guild.roles.cache.filter(r=>["Santa's Helpers","Chief Elf"].includes(r.name)&&typeof r.id==="string"&&/^\d{17,20}$/.test(r.id));
     const staffOverwrites=isStaffSection?[
      {id:i.guild.id,type:0,deny:[PermissionFlagsBits.ViewChannel]},
@@ -189,7 +191,19 @@ client.on("interactionCreate",async i=>{
      await i.guild.channels.create({name,type:channelType,parent:parent.id,...(channelType===ChannelType.GuildText?{topic}:{}),permissionOverwrites:staffOverwrites,reason:"Santa Workshop community setup"});channels++;
     }
    }
-   return i.editReply("🎅 Workshop expansion finished! Created "+roles+" roles, "+categories+" categories, and "+channels+" channels. Existing items were left unchanged.");
+   // Rebuild approved: remove legacy channels/categories not part of the new Workshop layout.
+   let removedChannels=0,removedCategories=0;
+   const removableTypes=new Set([ChannelType.GuildText,ChannelType.GuildVoice,ChannelType.GuildAnnouncement,ChannelType.GuildStageVoice,ChannelType.GuildForum,ChannelType.GuildMedia]);
+   for(const channel of [...i.guild.channels.cache.values()]){
+    if(channel.type===ChannelType.GuildCategory){
+     if(!desiredCategoryNames.has(channel.name)){await channel.delete("Santa Workshop server rebuild: remove legacy category");removedCategories++;}
+     continue;
+    }
+    if(removableTypes.has(channel.type)&&!desiredChannelNames.has(channel.name)){
+     await channel.delete("Santa Workshop server rebuild: remove legacy channel");removedChannels++;
+    }
+   }
+   return i.editReply("🎅 Santa Workshop rebuild finished! Created "+roles+" roles, "+categories+" categories, and "+channels+" channels. Removed "+removedChannels+" legacy channels and "+removedCategories+" legacy categories. New layout retained.");
   }
  }catch(e){console.error(e);const msg="Something went wrong. Check bot logs.";if(i.deferred||i.replied)await i.followUp({content:msg,ephemeral:true}).catch(()=>{});else await i.reply({content:msg,ephemeral:true}).catch(()=>{});}
 });
