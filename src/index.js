@@ -3,18 +3,61 @@ const {Client,GatewayIntentBits,PermissionFlagsBits,ChannelType,REST,Routes,Slas
 const http=require("node:http");
 const {DISCORD_TOKEN,DISCORD_CLIENT_ID,DISCORD_GUILD_ID,SANTA_MAILBOX_CHANNEL_ID}=process.env;
 if(!DISCORD_TOKEN||!DISCORD_CLIENT_ID)throw new Error("Set DISCORD_TOKEN and DISCORD_CLIENT_ID");
-const commands=[new SlashCommandBuilder().setName("santa").setDescription("Get a greeting from Santa"),new SlashCommandBuilder().setName("christmas-countdown").setDescription("Countdown to Christmas"),new SlashCommandBuilder().setName("letter-to-santa").setDescription("Send Santa a private wish letter").addStringOption(o=>o.setName("letter").setDescription("Your letter").setRequired(true).setMaxLength(1500)),new SlashCommandBuilder().setName("setup-santa").setDescription("Create starter roles and channels")].map(c=>c.toJSON());
+const commands=[
+ new SlashCommandBuilder().setName("santa").setDescription("Get a greeting from Santa"),
+ new SlashCommandBuilder().setName("christmas-countdown").setDescription("Countdown to Christmas"),
+ new SlashCommandBuilder().setName("letter-to-santa").setDescription("Send Santa a private wish letter").addStringOption(o=>o.setName("letter").setDescription("Your letter").setRequired(true).setMaxLength(1500)),
+ new SlashCommandBuilder().setName("setup-santa").setDescription("Create starter roles and channels")
+].map(c=>c.toJSON());
 const client=new Client({intents:[GatewayIntentBits.Guilds]});
-// Lightweight health endpoint for hosting dashboards and UptimeRobot.
 const healthServer=http.createServer((req,res)=>{
-  if(req.url==="/health"||req.url==="/"){
-    const ready=client.isReady();
-    res.writeHead(ready?200:503,{"content-type":"application/json; charset=utf-8"});
-    return res.end(JSON.stringify({status:ready?"ok":"starting",service:"santas-workshop-bot",discord:ready?"connected":"disconnected",uptime_seconds:Math.floor(process.uptime())}));
-  }
-  res.writeHead(404,{"content-type":"application/json"});res.end(JSON.stringify({error:"not_found"}));
+ if(req.url==="/health"||req.url==="/"){
+  const ready=client.isReady();
+  res.writeHead(ready?200:503,{"content-type":"application/json; charset=utf-8"});
+  return res.end(JSON.stringify({status:ready?"ok":"starting",service:"santas-workshop-bot",discord:ready?"connected":"disconnected",uptime_seconds:Math.floor(process.uptime())}));
+ }
+ res.writeHead(404,{"content-type":"application/json"});res.end(JSON.stringify({error:"not_found"}));
 });
 healthServer.listen(Number(process.env.PORT)||3000,"0.0.0.0",()=>console.log("🎄 Health endpoint listening on port "+(Number(process.env.PORT)||3000)));
 client.once("ready",async()=>{console.log("🎅 Santa online: "+client.user.tag);try{const rest=new REST({version:"10"}).setToken(DISCORD_TOKEN);await rest.put(DISCORD_GUILD_ID?Routes.applicationGuildCommands(DISCORD_CLIENT_ID,DISCORD_GUILD_ID):Routes.applicationCommands(DISCORD_CLIENT_ID),{body:commands});console.log("Commands registered");}catch(e){console.error("Command registration:",e)}});
-client.on("interactionCreate",async i=>{if(!i.isChatInputCommand())return;try{if(i.commandName==="santa")return i.reply({content:"🎅 Ho ho ho! Welcome to Santa's Workshop! 🎄",ephemeral:true});if(i.commandName==="christmas-countdown"){const n=new Date(),t=new Date(n.getFullYear(),11,25);if(n>t)t.setFullYear(t.getFullYear()+1);return i.reply({content:"🎄 "+Math.ceil((t-n)/86400000)+" days until Christmas!",ephemeral:true});}if(i.commandName==="letter-to-santa"){await i.deferReply({ephemeral:true});if(!SANTA_MAILBOX_CHANNEL_ID)return i.editReply("📭 Santa's mailbox is not configured yet. Ask a server admin to set SANTA_MAILBOX_CHANNEL_ID to the private mailbox channel ID.");const mailbox=await client.channels.fetch(SANTA_MAILBOX_CHANNEL_ID).catch(()=>null);if(!mailbox||!mailbox.isTextBased()||!mailbox.guild)return i.editReply("📭 Santa's mailbox channel could not be found. Please ask a server admin to check SANTA_MAILBOX_CHANNEL_ID.");const letter=i.options.getString("letter",true);await mailbox.send({embeds:[{color:0xc62828,title:"📬 A New Letter to Santa",description:letter,footer:{text:"Santa's Workshop Mailbox"},timestamp:new Date().toISOString(),author:{name:"From: "+i.user.username}}]});return i.editReply("📬 Your letter was delivered to Santa's mailbox! Santa's helpers can now review it. 🎅");}if(i.commandName==="setup-santa"){if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});await i.deferReply({ephemeral:true});let roles=0,channels=0;for(const name of ["Santa's Helpers","Elf Team","Reindeer Crew","Nice List"])if(!i.guild.roles.cache.some(r=>r.name===name)){await i.guild.roles.create({name,reason:"Santa Workshop starter setup"});roles++;}for(const name of ["welcome","announcements","letters-to-santa","christmas-countdown","holiday-events"])if(!i.guild.channels.cache.some(c=>c.name===name&&c.type===ChannelType.GuildText)){await i.guild.channels.create({name,type:ChannelType.GuildText,reason:"Santa Workshop starter setup"});channels++;}return i.editReply("🎅 Setup done. Created "+roles+" roles and "+channels+" channels; existing items were left unchanged.");}}catch(e){console.error(e);const msg="Something went wrong. Check bot logs.";if(i.deferred||i.replied)await i.followUp({content:msg,ephemeral:true}).catch(()=>{});else await i.reply({content:msg,ephemeral:true}).catch(()=>{});}});
+client.on("interactionCreate",async i=>{
+ if(!i.isChatInputCommand())return;
+ try{
+  if(i.commandName==="santa")return i.reply({content:"🎅 Ho ho ho! Welcome to Santa's Workshop! 🎄",ephemeral:true});
+  if(i.commandName==="christmas-countdown"){const n=new Date(),t=new Date(n.getFullYear(),11,25);if(n>t)t.setFullYear(t.getFullYear()+1);return i.reply({content:"🎄 "+Math.ceil((t-n)/86400000)+" days until Christmas!",ephemeral:true});}
+  if(i.commandName==="letter-to-santa"){
+   await i.deferReply({ephemeral:true});
+   if(!SANTA_MAILBOX_CHANNEL_ID)return i.editReply("📭 Santa's mailbox is not configured yet. Ask a server admin to set SANTA_MAILBOX_CHANNEL_ID to the private mailbox channel ID.");
+   const mailbox=await client.channels.fetch(SANTA_MAILBOX_CHANNEL_ID).catch(()=>null);
+   if(!mailbox||!mailbox.isTextBased()||!mailbox.guild)return i.editReply("📭 Santa's mailbox channel could not be found. Please ask a server admin to check SANTA_MAILBOX_CHANNEL_ID.");
+   const letter=i.options.getString("letter",true);
+   await mailbox.send({embeds:[{color:0xc62828,title:"📬 A New Letter to Santa",description:letter,footer:{text:"Santa's Workshop Mailbox"},timestamp:new Date().toISOString(),author:{name:"From: "+i.user.username}}]});
+   return i.editReply("📬 Your letter was delivered to Santa's mailbox! Santa's helpers can now review it. 🎅");
+  }
+  if(i.commandName==="setup-santa"){
+   if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});
+   await i.deferReply({ephemeral:true});
+   let roles=0,channels=0,categories=0;
+   const roleNames=["Santa's Helpers","Elf Team","Reindeer Crew","Nice List","Chief Elf","Workshop VIP","Holiday Event Team"];
+   for(const name of roleNames)if(!i.guild.roles.cache.some(r=>r.name===name)){await i.guild.roles.create({name,reason:"Santa Workshop community setup"});roles++;}
+   const layout=[
+    {category:"🎄 START HERE",channels:[["rules","Workshop rules and community guidelines"],["introductions","Say hello to the workshop"],["server-guide","How to join the Christmas fun"],["announcements","Official Santa's Workshop announcements"]]},
+    {category:"🎅 SANTA'S WORKSHOP",channels:[["elf-chat","Chat with fellow workshop helpers"],["north-pole-chat","General community chat"],["christmas-countdown","Countdown and Christmas excitement"],["holiday-memes","Christmas memes and fun"]]},
+    {category:"📬 SANTA'S MAILROOM",channels:[["wish-lists","Share your holiday wish list"],["letters-to-santa","Send your letters to Santa"],["mailroom-updates","Mailbox and letter updates"]]},
+    {category:"🎁 EVENTS & ACTIVITIES",channels:[["holiday-events","Upcoming holiday events"],["giveaways","Community giveaways"],["festive-games","Christmas games and activities"],["photo-with-santa","Share festive photos"]]},
+    {category:"🦌 HELP & SUPPORT",channels:[["help-desk","Ask for help with the server"],["suggestions","Ideas to improve the workshop"],["report-a-concern","Contact the workshop staff"]]},
+    {category:"🔒 STAFF WORKSHOP",channels:[["staff-chat","Private staff coordination"],["staff-announcements","Staff-only notices"]]}
+   ];
+   for(const section of layout){
+    let parent=i.guild.channels.cache.find(c=>c.name===section.category&&c.type===ChannelType.GuildCategory);
+    if(!parent){parent=await i.guild.channels.create({name:section.category,type:ChannelType.GuildCategory,reason:"Santa Workshop community setup"});categories++;}
+    for(const [name,topic] of section.channels){
+     if(i.guild.channels.cache.some(c=>c.name===name&&c.type===ChannelType.GuildText))continue;
+     await i.guild.channels.create({name,type:ChannelType.GuildText,parent:parent.id,topic,reason:"Santa Workshop community setup"});channels++;
+    }
+   }
+   return i.editReply("🎅 Workshop expansion finished! Created "+roles+" roles, "+categories+" categories, and "+channels+" channels. Existing items were left unchanged.");
+  }
+ }catch(e){console.error(e);const msg="Something went wrong. Check bot logs.";if(i.deferred||i.replied)await i.followUp({content:msg,ephemeral:true}).catch(()=>{});else await i.reply({content:msg,ephemeral:true}).catch(()=>{});}
+});
 client.login(DISCORD_TOKEN);
