@@ -128,7 +128,7 @@ Authorization: Bearer <your REGISTRATION_SECRET>
 
 The Worker provides `GET /` and `GET /health` health checks. The Worker edition's letter command is a starter response: it does not store or forward letters.
 
-## 🔐 Discord permissions & privacy
+## 📚 Detailed guides\n\n- [Command reference](./docs/COMMANDS.md)\n- [Deployment guide](./docs/DEPLOYMENT.md)\n\n## 🔐 Discord permissions & privacy
 
 - Invite with the `bot` and `applications.commands` OAuth2 scopes.
 - Grant only the permissions needed for your chosen features, including View Channels, Send Messages, Read Message History, Manage Roles, and Manage Channels as applicable.
