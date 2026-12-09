@@ -28,11 +28,29 @@ async function discord(env, path, method = "GET", body) {
 async function setupGuild(env, guildId) {
   const [roles, channels] = await Promise.all([discord(env, "/guilds/" + guildId + "/roles"), discord(env, "/guilds/" + guildId + "/channels")]);
   let madeRoles = 0, madeChannels = 0;
-  for (const name of ["Santa's Helpers", "Elf Team", "Reindeer Crew", "Nice List"]) {
-    if (!roles.some(r => r.name === name)) { await discord(env, "/guilds/" + guildId + "/roles", "POST", { name }); madeRoles++; }
+  for (const role of [
+    { name: "Santa's Helpers", color: 0xC93C46 },
+    { name: "Elf Team", color: 0x3E9565 },
+    { name: "Reindeer Crew", color: 0x8B6B45 },
+    { name: "Nice List", color: 0xF5D88A },
+    { name: "Holiday Event Team", color: 0x6D5ACF }
+  ]) {
+    if (!roles.some(r => r.name === role.name)) { await discord(env, "/guilds/" + guildId + "/roles", "POST", role); madeRoles++; }
   }
-  for (const name of ["welcome", "announcements", "letters-to-santa", "christmas-countdown", "holiday-events"]) {
-    if (!channels.some(c => c.name === name && c.type === 0)) { await discord(env, "/guilds/" + guildId + "/channels", "POST", { name, type: 0 }); madeChannels++; }
+  const layout = [
+    { category: "🎄 START HERE", channels: ["welcome", "rules", "announcements"] },
+    { category: "🎅 SANTA'S WORKSHOP", channels: ["letters-to-santa", "christmas-countdown", "holiday-events"] },
+    { category: "☃️ COMMUNITY", channels: ["general", "holiday-photos", "gifts-and-giveaways"] }
+  ];
+  for (const group of layout) {
+    let parent = channels.find(c => c.name === group.category && c.type === 4);
+    if (!parent) { parent = await discord(env, "/guilds/" + guildId + "/channels", "POST", { name: group.category, type: 4 }); madeChannels++; }
+    for (const name of group.channels) {
+      if (!channels.some(c => c.name === name && c.type === 0 && c.parent_id === parent.id)) {
+        await discord(env, "/guilds/" + guildId + "/channels", "POST", { name, type: 0, parent_id: parent.id });
+        madeChannels++;
+      }
+    }
   }
   return { madeRoles, madeChannels };
 }
@@ -69,10 +87,10 @@ export default {
       if (!interaction.guild_id) return Response.json(reply("Use this command inside your server."));
       try {
         const result = await setupGuild(env, interaction.guild_id);
-        return Response.json(reply("🎅 Setup done. Created " + result.madeRoles + " roles and " + result.madeChannels + " channels; existing items were left unchanged."));
+        return Response.json(reply("🎅 Workshop setup complete. Created " + result.madeRoles + " roles and " + result.madeChannels + " channels across START HERE, SANTA'S WORKSHOP, and COMMUNITY. Existing items were left unchanged."));
       } catch (error) {
         console.error(error);
-        return Response.json(reply("Setup could not finish. Check the bot's server permissions and Cloudflare logs."));
+        return Response.json(reply("Setup could not finish. Check the bot's Manage Roles / Manage Channels permissions, role position, and Cloudflare logs."));
       }
     }
     return Response.json(reply("Unknown command."));
