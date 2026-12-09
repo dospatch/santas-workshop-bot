@@ -196,11 +196,11 @@ client.on("interactionCreate",async i=>{
    const removableTypes=new Set([ChannelType.GuildText,ChannelType.GuildVoice,ChannelType.GuildAnnouncement,ChannelType.GuildStageVoice,ChannelType.GuildForum,ChannelType.GuildMedia]);
    for(const channel of [...i.guild.channels.cache.values()]){
     if(channel.type===ChannelType.GuildCategory){
-     if(!desiredCategoryNames.has(channel.name)){await channel.delete("Santa Workshop server rebuild: remove legacy category");removedCategories++;}
+     if(!desiredCategoryNames.has(channel.name)){try{await channel.delete("Santa Workshop server rebuild: remove legacy category");removedCategories++;}catch(deleteError){console.warn("Skipping legacy category the bot cannot access:",channel.name,channel.id,deleteError?.code||deleteError?.message);}}
      continue;
     }
     if(removableTypes.has(channel.type)&&!desiredChannelNames.has(channel.name)){
-     await channel.delete("Santa Workshop server rebuild: remove legacy channel");removedChannels++;
+     try{await channel.delete("Santa Workshop server rebuild: remove legacy channel");removedChannels++;}catch(deleteError){console.warn("Skipping legacy channel the bot cannot access:",channel.name,channel.id,deleteError?.code||deleteError?.message);}
     }
    }
    return i.editReply("🎅 Santa Workshop rebuild finished! Created "+roles+" roles, "+categories+" categories, and "+channels+" channels. Removed "+removedChannels+" legacy channels and "+removedCategories+" legacy categories. New layout retained.");
