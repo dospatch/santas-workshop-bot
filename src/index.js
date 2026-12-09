@@ -9,7 +9,8 @@ const commands=[
  new SlashCommandBuilder().setName("letter-to-santa").setDescription("Send Santa a private wish letter").addStringOption(o=>o.setName("letter").setDescription("Your letter").setRequired(true).setMaxLength(1500)),
  new SlashCommandBuilder().setName("setup-santa").setDescription("Create starter roles and channels"),
  new SlashCommandBuilder().setName("welcome-setup").setDescription("Set up the welcome message and rules acceptance"),
- new SlashCommandBuilder().setName("self-roles").setDescription("Post the festive community self-roles panel")
+ new SlashCommandBuilder().setName("self-roles").setDescription("Post the festive community self-roles panel"),
+ new SlashCommandBuilder().setName("workshop-stats").setDescription("View live Santa Workshop server statistics")
 ].map(c=>c.toJSON());
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers]});
 const healthServer=http.createServer((req,res)=>{
@@ -32,6 +33,17 @@ client.on("interactionCreate",async i=>{
   }
   if(!i.isChatInputCommand())return;
   if(i.commandName==="santa")return i.reply({content:"🎅 Ho ho ho! Welcome to Santa's Workshop! 🎄",ephemeral:true});
+  if(i.commandName==="workshop-stats"){
+   const guild=i.guild;
+   const embed=new EmbedBuilder().setColor(0x2e7d32).setTitle("Santa's Workshop — Live Stats").setThumbnail(guild.iconURL({size:256})||null).addFields(
+    {name:"Members",value:String(guild.memberCount),inline:true},
+    {name:"Channels",value:String(guild.channels.cache.size),inline:true},
+    {name:"Roles",value:String(guild.roles.cache.size),inline:true},
+    {name:"Created",value:"<t:"+Math.floor(guild.createdTimestamp/1000)+":D>",inline:true},
+    {name:"Server",value:guild.name,inline:true}
+   ).setFooter({text:"Live data from Discord"}).setTimestamp();
+   return i.reply({embeds:[embed],ephemeral:true});
+  }
   if(i.commandName==="christmas-countdown"){const n=new Date(),t=new Date(n.getFullYear(),11,25);if(n>t)t.setFullYear(t.getFullYear()+1);return i.reply({content:"🎄 "+Math.ceil((t-n)/86400000)+" days until Christmas!",ephemeral:true});}
   if(i.commandName==="letter-to-santa"){
    await i.deferReply({ephemeral:true});
