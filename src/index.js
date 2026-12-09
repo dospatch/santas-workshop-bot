@@ -129,20 +129,31 @@ client.on("interactionCreate",async i=>{
    await i.deferReply({ephemeral:true});
    const staffNames=["Santa's Helpers","Chief Elf","🛡️ Moderator","Moderator"];
    const staffRoles=staffNames.map(name=>i.guild.roles.cache.find(r=>r.name===name)).filter(Boolean);
-   if(!staffRoles.length)return i.editReply("🛠️ I couldn't find any configured staff roles. Please check the role names in Server Settings → Roles.");
+   if(!staffRoles.length)return i.editReply("🛠️ I couldn't find any configured staff roles. Role names checked: "+staffNames.join(", "));
    const staffPermissions={ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageMessages:true,ModerateMembers:true,ManageChannels:true};
-   let rolesUpdated=0,channelsUpdated=0,skipped=0;
-   for(const role of staffRoles){try{await role.setPermissions([...new Set([...role.permissions.toArray(),...Object.keys(staffPermissions)])],"Santa Workshop staff permissions repair");rolesUpdated++;}catch(error){skipped++;console.warn("Could not update staff role permissions:",role.name,error?.code||error?.message);}}
+   const skipped=[];
+   const codeLabel=(error)=>{const code=error?.code;const message=String(error?.rawError?.message||error?.message||"Unknown Discord error").replace(/\s+/g," ").slice(0,180);if(code===50013)return "Missing Permissions (50013) — bot role hierarchy or permissions";if(code===50001)return "Missing Access (50001) — channel inaccessible";if(code===10003)return "Unknown Channel (10003)";if(code===10011)return "Unknown Role (10011)";return (code?"Discord code "+code+" — ":"")+message;};
+   let rolesUpdated=0,channelsUpdated=0;
+   for(const role of staffRoles){
+    try{await role.setPermissions([...new Set([...role.permissions.toArray(),...Object.keys(staffPermissions)])],"Santa Workshop staff permissions repair");rolesUpdated++;}
+    catch(error){skipped.push("ROLE "+role.name+": "+codeLabel(error));console.warn("Staff role permission repair failed:",role.name,"rolePosition:",role.position,"botHighestRole:",i.guild.members.me?.roles.highest?.name,"botHighestPosition:",i.guild.members.me?.roles.highest?.position,"error:",error?.code||error?.message);}
+   }
    const staffChannelNames=["🔒・staff-chat","📋・staff-announcements","📝・mod-logs","🐛・bug-reports"];
    const staffCategory=i.guild.channels.cache.find(c=>c.name==="🛠️ STAFF WORKSHOP"&&c.type===ChannelType.GuildCategory);
    const targets=[staffCategory,...staffChannelNames.map(name=>i.guild.channels.cache.find(c=>c.name===name&&c.type===ChannelType.GuildText))].filter(Boolean);
-   for(const channel of targets){try{
-    await channel.permissionOverwrites.edit(i.guild.id,{ViewChannel:false},{reason:"Secure Santa Workshop staff area"});
-    for(const role of staffRoles)await channel.permissionOverwrites.edit(role.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageMessages:true,ModerateMembers:true,ManageChannels:true},{reason:"Grant Santa Workshop staff access"});
-    await channel.permissionOverwrites.edit(client.user.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageChannels:true},{reason:"Ensure Santa bot can access staff area"});
-    channelsUpdated++;
-   }catch(error){skipped++;console.warn("Could not update staff channel permissions:",channel.name,error?.code||error?.message);}}
-   return i.editReply("🎅 Staff permission repair finished. Updated "+rolesUpdated+" staff roles and "+channelsUpdated+" staff areas. Skipped "+skipped+" items due to Discord access or role hierarchy. Please review the role order if anything was skipped.");
+   for(const channel of targets){
+    let channelHadFailure=false;
+    const tryOverwrite=async(target,label,permissions,reason)=>{try{await channel.permissionOverwrites.edit(target,permissions,{reason});}catch(error){channelHadFailure=true;skipped.push("CHANNEL "+channel.name+" / "+label+": "+codeLabel(error));console.warn("Staff channel overwrite repair failed:",channel.name,label,"error:",error?.code||error?.message);}};
+    await tryOverwrite(i.guild.id,"@everyone",{ViewChannel:false},"Secure Santa Workshop staff area");
+    for(const role of staffRoles)await tryOverwrite(role.id,role.name,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageMessages:true,ModerateMembers:true,ManageChannels:true},"Grant Santa Workshop staff access");
+    await tryOverwrite(client.user.id,"Santa bot",{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageChannels:true},"Ensure Santa bot can access staff area");
+    if(!channelHadFailure)channelsUpdated++;
+   }
+   const summary="🎅 Staff permission repair diagnostic\nUpdated "+rolesUpdated+"/"+staffRoles.length+" staff roles.\nFully updated "+channelsUpdated+"/"+targets.length+" staff areas.\nFailed operations: "+skipped.length+".";
+   if(!skipped.length)return i.editReply(summary+"\n✅ No Discord permission errors were detected.");
+   const details=skipped.slice(0,12).map((item,index)=>(index+1)+". "+item).join("\n");
+   const extra=skipped.length>12?"\n…plus "+(skipped.length-12)+" more failures.":"";
+   return i.editReply(summary+"\n\n**Exact failures:**\n"+details+extra+"\n\nCheck the bot role’s Manage Roles / Manage Channels permissions and ensure its highest role is above the staff roles. The error codes above identify the actual blocker.");
   }
   if(i.commandName==="welcome-setup"){
    if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});
