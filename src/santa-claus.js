@@ -72,9 +72,23 @@ client.on("interactionCreate", async interaction => {
     }
     if (cmd === "santa") return interaction.reply({ content: "🎅 Ho ho ho! Welcome to Santa’s Workshop! Keep spreading Christmas cheer! 🎄", ephemeral: true });
     if (cmd === "santa-countdown") {
-      const now = new Date(); let year = now.getFullYear(); const christmas = new Date(year, 11, 25); if (now >= christmas) year++;
-      const target = new Date(year, 11, 25); const days = Math.max(0, Math.ceil((target - now) / 86400000));
-      return interaction.reply({ content: days === 0 ? "🎄 Merry Christmas! Christmas is here!" : "🎄 **" + days + " days until Christmas!** Ho ho ho!", ephemeral: true });
+      // Christmas midnight in America/Chicago (Central Time; UTC-6 on December 25).
+      // Discord's relative timestamp is rendered and refreshed live by Discord clients.
+      const now = Date.now();
+      const centralYear = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric" }).format(new Date(now)));
+      let target = Date.UTC(centralYear, 11, 25, 6, 0, 0);
+      if (now >= target) target = Date.UTC(centralYear + 1, 11, 25, 6, 0, 0);
+      const timestamp = Math.floor(target / 1000);
+      const remainingSeconds = Math.max(0, Math.floor((target - now) / 1000));
+      const days = Math.floor(remainingSeconds / 86400);
+      const hours = Math.floor((remainingSeconds % 86400) / 3600);
+      const minutes = Math.floor((remainingSeconds % 3600) / 60);
+      const seconds = remainingSeconds % 60;
+      if (remainingSeconds === 0) return interaction.reply({ content: "🎄 Merry Christmas! Christmas is here! 🎅", ephemeral: true });
+      return interaction.reply({
+        content: "🎄 **" + days + " days, " + hours + " hours, " + minutes + " minutes, and " + seconds + " seconds until Christmas!**\\n🎅 Ho ho ho!\\n\\n⏳ Live countdown: <t:" + timestamp + ":R>\\n🕰️ Christmas begins: <t:" + timestamp + ":F> (Central Time).",
+        ephemeral: true
+      });
     }
     if (cmd === "santa-announce") {
       if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) return interaction.reply({ content: "Manage Server permission is required.", ephemeral: true });
