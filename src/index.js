@@ -37,7 +37,7 @@ const commands=[
  new SlashCommandBuilder().setName("ticket-close").setDescription("Close the current support ticket"),
  new SlashCommandBuilder().setName("workshop-help").setDescription("Show Santa Workshop bot commands"),
  new SlashCommandBuilder().setName("workshop-changelog").setDescription("View the latest grouped Workshop updates"),
- new SlashCommandBuilder().setName("workshop-update").setDescription("Post one grouped Workshop update (staff)").addStringOption(o=>o.setName("added").setDescription("New features or additions").setRequired(false).setMaxLength(1000)).addStringOption(o=>o.setName("fixed").setDescription("Fixes and improvements").setRequired(false).setMaxLength(1000)).addStringOption(o=>o.setName("bugs").setDescription("Known bugs or issues").setRequired(false).setMaxLength(1000))
+ new SlashCommandBuilder().setName("workshop-issue").setDescription("Post a formatted issue report embed (staff)").addStringOption(o=>o.setName("title").setDescription("Short issue title").setRequired(true).setMaxLength(100)).addStringOption(o=>o.setName("details").setDescription("Issue details and impact").setRequired(true).setMaxLength(1000)).addStringOption(o=>o.setName("severity").setDescription("Issue severity").setRequired(true).addChoices({name:"Low",value:"low"},{name:"Medium",value:"medium"},{name:"High",value:"high"},{name:"Critical",value:"critical"})).addStringOption(o=>o.setName("status").setDescription("Current issue status").setRequired(true).addChoices({name:"Open",value:"open"},{name:"Investigating",value:"investigating"},{name:"In Progress",value:"in_progress"},{name:"Monitoring",value:"monitoring"},{name:"Resolved",value:"resolved"})), new SlashCommandBuilder().setName("workshop-update").setDescription("Post one grouped Workshop update (staff)").addStringOption(o=>o.setName("added").setDescription("New features or additions").setRequired(false).setMaxLength(1000)).addStringOption(o=>o.setName("fixed").setDescription("Fixes and improvements").setRequired(false).setMaxLength(1000)).addStringOption(o=>o.setName("bugs").setDescription("Known bugs or issues").setRequired(false).setMaxLength(1000)).addStringOption(o=>o.setName("roadmap").setDescription("Planned upcoming features").setRequired(false).setMaxLength(1000))
 ].map(c=>c.toJSON());
 const dns=require("node:dns").promises;
 async function runDiscordNetworkDiagnostics(){
@@ -174,16 +174,27 @@ client.on("interactionCreate",async i=>{
   }
   if(i.commandName==="workshop-update"){
    if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required to post Workshop updates.",ephemeral:true});
-   const added=i.options.getString("added"),fixed=i.options.getString("fixed"),bugs=i.options.getString("bugs");
-   if(!added&&!fixed&&!bugs)return i.reply({content:"Add at least one section: Added, Fixed, or Bugs.",ephemeral:true});
+   const added=i.options.getString("added"),fixed=i.options.getString("fixed"),bugs=i.options.getString("bugs"),roadmap=i.options.getString("roadmap");
+   if(!added&&!fixed&&!bugs&&!roadmap)return i.reply({content:"Add at least one section: Added, Fixed, Bugs, or Roadmap.",ephemeral:true});
    const channel=i.guild.channels.cache.find(c=>["changelog","workshop-updates","📜・changelog"].includes(c.name)&&c.isTextBased());
    if(!channel)return i.reply({content:"📜 I couldn't find #changelog. An admin can add it with /setup-santa.",ephemeral:true});
    const embed=new EmbedBuilder().setColor(0xf5d88a).setTitle("🎅 Santa’s Workshop — Update").setDescription("One grouped update from the Workshop team.").setTimestamp().setFooter({text:"Santa’s Workshop Changelog"});
    if(added)embed.addFields({name:"✨ Added",value:added});
    if(fixed)embed.addFields({name:"🛠️ Fixed",value:fixed});
    if(bugs)embed.addFields({name:"🐛 Bugs / Known Issues",value:bugs});
+   if(roadmap)embed.addFields({name:"🗺️ Roadmap",value:roadmap});
    await channel.send({embeds:[embed]});
    return i.reply({content:"🎄 Your grouped update was posted in <#"+channel.id+"> as one message.",ephemeral:true});
+  }
+  if(i.commandName==="workshop-issue"){
+   if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required to post issue reports.",ephemeral:true});
+   const title=i.options.getString("title",true),details=i.options.getString("details",true),severity=i.options.getString("severity",true),status=i.options.getString("status",true);
+   const channel=i.guild.channels.cache.find(c=>["🐛・bug-reports","bug-reports","issues"].includes(c.name)&&c.isTextBased());
+   if(!channel)return i.reply({content:"I could not find #bug-reports. An admin can add it with /setup-santa.",ephemeral:true});
+   const colors={low:0x2e7d32,medium:0xf5d88a,high:0xef6c00,critical:0xc62828},labels={open:"Open",investigating:"Investigating",in_progress:"In Progress",monitoring:"Monitoring",resolved:"Resolved"};
+   const embed=new EmbedBuilder().setColor(colors[severity]||0xf5d88a).setTitle("🐛 Issue Report: "+title).setDescription(details).addFields({name:"Severity",value:severity.toUpperCase(),inline:true},{name:"Status",value:labels[status]||status,inline:true},{name:"Reported by",value:i.user.toString(),inline:true}).setFooter({text:"Santa’s Workshop Issue Center"}).setTimestamp();
+   await channel.send({embeds:[embed],allowedMentions:{users:[]}});
+   return i.reply({content:"🐛 Issue embed posted in <#"+channel.id+">.",ephemeral:true});
   }
   if(i.commandName==="workshop-profile"){const p=workshopProfiles.get(i.user.id)||{coins:0,activity:0};p.activity++;workshopProfiles.set(i.user.id,p);const nice=i.member.roles.cache.some(r=>r.name==="Nice List"),naughty=i.member.roles.cache.some(r=>r.name==="Naughty List");return i.reply({content:"🎄 **Workshop Profile**\nMember: "+i.user.username+"\nCoins: 🪙 "+p.coins+"\nCheck-ins: "+p.activity+"\nList: "+(nice?"Nice List":naughty?"Naughty List":"Unassigned"),ephemeral:true});}
   if(i.commandName==="nice-naughty"){if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});const user=i.options.getUser("member",true),list=i.options.getString("list",true),roleName=list==="nice"?"Nice List":"Naughty List",other=list==="nice"?"Naughty List":"Nice List",role=i.guild.roles.cache.find(r=>r.name===roleName),otherRole=i.guild.roles.cache.find(r=>r.name===other),member=await i.guild.members.fetch(user.id).catch(()=>null);if(!role||!member)return i.reply({content:"Member or role missing. Check role hierarchy.",ephemeral:true});if(otherRole&&member.roles.cache.has(otherRole.id))await member.roles.remove(otherRole);await member.roles.add(role);return i.reply({content:"🎅 "+user.username+" added to "+roleName+"!",ephemeral:true});}
