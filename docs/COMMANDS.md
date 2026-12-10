@@ -70,4 +70,4 @@ The current Gateway implementation stores several gameplay records (including co
 
 
 
-Ticket closure: `/ticket-close` or the ticket panel's Close Ticket button now attempts to save a transcript in a recognized staff log channel before deleting the ticket channel. Create a private staff-only `#ticket-logs` channel to retain transcripts.
+Ticket closure: `/ticket-close` or the ticket panel's Close Ticket button now attempts to save a transcript in a recognized staff log channel before deleting the ticket channel. `/setup-tickets` now also creates a private staff-only `#ticket-logs` channel when one is missing (and reuses recognized existing transcript channels) so transcript retention is ready without manual channel creation.
