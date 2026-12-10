@@ -1,5 +1,6 @@
 require("dotenv").config();
 const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder } = require("discord.js");
+const http = require("node:http");
 
 const { DISCORD_TOKEN, DISCORD_CLIENT_ID, DISCORD_GUILD_ID, SANTA_ANNOUNCEMENTS_CHANNEL_ID } = process.env;
 if (!DISCORD_TOKEN || !DISCORD_CLIENT_ID || !DISCORD_GUILD_ID) {
@@ -52,4 +53,6 @@ client.on("interactionCreate", async interaction => {
     else await interaction.reply({ content: "Santa had a little workshop hiccup. Please try again.", ephemeral: true }).catch(() => {});
   }
 });
+const healthServer = http.createServer((req, res) => { res.writeHead(client.isReady() ? 200 : 503, { "content-type": "application/json" }); res.end(JSON.stringify({ status: client.isReady() ? "ok" : "starting", bot: "santa-claus" })); });
+healthServer.listen(Number(process.env.PORT) || 10000, "0.0.0.0", () => console.log("Santa health endpoint listening."));
 client.login(DISCORD_TOKEN).catch(error => { console.error("Santa bot login failed:", error); process.exitCode = 1; });
