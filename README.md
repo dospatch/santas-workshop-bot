@@ -135,6 +135,7 @@ The Worker provides `GET /` and `GET /health` health checks. The Worker edition'
 - Place the bot's role above the roles it should manage.
 - The Node.js edition creates restricted staff rooms for the trusted `Santa's Helpers` and `Chief Elf` roles and the bot. Review role membership and channel permissions directly in Discord.
 - If using `SANTA_MAILBOX_CHANNEL_ID`, configure that channel so only trusted helpers can read submitted letters.
+- Ticket transcripts are disabled unless `TICKET_TRANSCRIPT_CHANNEL_IDS` explicitly maps each server to a private staff-only channel. See [transcript configuration and permission requirements](./docs/COMMANDS.md).
 - Never commit `.env`, bot tokens, Discord public keys, or registration secrets.
 
 ## 📁 Repository map
