@@ -6,7 +6,8 @@ const { DISCORD_TOKEN, DISCORD_CLIENT_ID, DISCORD_GUILD_ID, SANTA_ANNOUNCEMENTS_
 if (!DISCORD_TOKEN || !DISCORD_CLIENT_ID || !DISCORD_GUILD_ID) throw new Error("Set DISCORD_TOKEN, DISCORD_CLIENT_ID, and DISCORD_GUILD_ID in this Render service.");
 
 const commands = [
-  new SlashCommandBuilder().setName("santa").setDescription("Get a greeting from Santa Claus"),\n  new SlashCommandBuilder().setName("santa-reply").setDescription("Chat with Santa Claus; he replies with Christmas cheer").addStringOption(o => o.setName("message").setDescription("What would you like to ask Santa?").setRequired(true).setMaxLength(600)),
+  new SlashCommandBuilder().setName("santa").setDescription("Get a greeting from Santa Claus"),
+  new SlashCommandBuilder().setName("santa-reply").setDescription("Chat with Santa Claus; he replies with Christmas cheer").addStringOption(o => o.setName("message").setDescription("What would you like to ask Santa?").setRequired(true).setMaxLength(600)),
   new SlashCommandBuilder().setName("santa-countdown").setDescription("Get the Christmas countdown"),
   new SlashCommandBuilder().setName("santa-announce").setDescription("Post a Santa announcement (Manage Server)").addStringOption(o => o.setName("message").setDescription("Announcement text").setRequired(true).setMaxLength(1800)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
   new SlashCommandBuilder().setName("santa-activity").setDescription("Get a fun Christmas activity"),
