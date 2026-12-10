@@ -44,14 +44,19 @@ client.on("interactionCreate", async interaction => {
     const cmd = interaction.commandName;
     if (cmd === "mrs-reply") {
       const message = interaction.options.getString("message", true);
+      const channelContext = [interaction.channel?.name, interaction.channel?.parent?.name].filter(Boolean).join(" ").toLowerCase();
+      const supportMode = /ticket|support|helpdesk|help-desk|staff[- ]?help|report/.test(channelContext);
+      const systemPrompt = supportMode
+        ? "You are a normal, friendly Discord support assistant helping with a support ticket or report. Speak naturally and clearly, without Santa/Mrs. Claus roleplay, Christmas wording, emojis, or festive persona. Ask relevant follow-up questions, explain steps plainly, stay respectful, and never claim you performed an action you did not. For sensitive or serious issues, handle them thoughtfully and suggest staff assistance when appropriate. Keep replies concise (2-5 sentences)."
+        : "You are Mrs. Claus chatting with members of a friendly Christmas Discord community. Reply warmly, gently, thoughtfully, and in character with cozy Christmas cheer. Keep replies concise (2-5 sentences). Be inclusive and kind. Never claim you can see private information, deliver real gifts, or know whether someone is naughty or nice. For unsafe, distressing, or serious topics, respond compassionately and encourage reaching out to a trusted person; do not trivialize.";
       if (!OPENAI_API_KEY) return interaction.reply({ content: "🤶 Mrs. Claus’s chat is almost ready! The Workshop owner needs to add OPENAI_API_KEY to this Render service to enable AI replies.", ephemeral: true });
       await interaction.deferReply();
       try {
-        const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + OPENAI_API_KEY }, body: JSON.stringify({ model: "gpt-4o-mini", messages: [{ role: "system", content: "You are Mrs. Claus chatting with members of a friendly Christmas Discord community. Reply warmly, gently, thoughtfully, and in character with cozy Christmas cheer. Keep replies concise (2-5 sentences). Be inclusive and kind. Never claim you can see private information, deliver real gifts, or know whether someone is naughty or nice. For unsafe, distressing, or serious topics, respond compassionately and encourage reaching out to a trusted person; do not trivialize." }, { role: "user", content: message }], max_tokens: 220 }), signal: AbortSignal.timeout(25000) });
+        const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + OPENAI_API_KEY }, body: JSON.stringify({ model: "gpt-4o-mini", messages: [{ role: "system", content: systemPrompt }, { role: "user", content: message }], max_tokens: 220 }), signal: AbortSignal.timeout(25000) });
         if (!response.ok) throw new Error("OpenAI response status " + response.status);
         const data = await response.json(); const answer = data.choices?.[0]?.message?.content?.trim();
         if (!answer) throw new Error("Empty AI response");
-        return interaction.editReply("🤶 " + answer.slice(0, 1900));
+        return interaction.editReply((supportMode ? "" : "🤶 ") + answer.slice(0, 1900));
       } catch (error) { console.error("Mrs. Claus AI reply error:", error); return interaction.editReply("🤶 Oh dear, my chat magic is having a little hiccup. Please try again in a moment."); }
     }
     if (cmd === "mrs-claus") return interaction.reply({ content: pick(["🤶 Mrs. Claus says: Welcome, dear friend! May your day be filled with kindness and Christmas cheer. ❤️","🍪 Mrs. Claus says: A little kindness is the sweetest treat of all!","🎄 Mrs. Claus says: You belong in our Workshop family. Make someone smile today!"]), ephemeral: true });
