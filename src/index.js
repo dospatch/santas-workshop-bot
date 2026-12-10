@@ -158,6 +158,12 @@ client.on("interactionCreate",async i=>{
    const staffNames=["Santa's Helpers","Chief Elf","🛡️ Moderator","Moderator"];
    const staffRoles=staffNames.map(name=>i.guild.roles.cache.find(r=>r.name===name)).filter(Boolean);
    if(!staffRoles.length)return i.editReply("🛠️ I couldn't find any configured staff roles. Role names checked: "+staffNames.join(", "));
+   const botMember=i.guild.members.me;
+   const botHighest=botMember?.roles.highest;
+   const hierarchyBlocked=staffRoles.filter(role=>botHighest&&role.position>=botHighest.position);
+   const botMissing=[];
+   if(!botMember?.permissions.has(PermissionFlagsBits.ManageRoles))botMissing.push("Manage Roles");
+   if(!botMember?.permissions.has(PermissionFlagsBits.ManageChannels))botMissing.push("Manage Channels");
    const staffPermissions={ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageMessages:true,ModerateMembers:true,ManageChannels:true};
    const skipped=[];
    const codeLabel=(error)=>{const code=error?.code;const message=String(error?.rawError?.message||error?.message||"Unknown Discord error").replace(/\s+/g," ").slice(0,180);if(code===50013)return "Missing Permissions (50013) — bot role hierarchy or permissions";if(code===50001)return "Missing Access (50001) — channel inaccessible";if(code===10003)return "Unknown Channel (10003)";if(code===10011)return "Unknown Role (10011)";return (code?"Discord code "+code+" — ":"")+message;};
