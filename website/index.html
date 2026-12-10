@@ -58,7 +58,10 @@ footer{padding:30px 0 40px;border-top:1px solid var(--line);color:#91a595;font-s
 <footer><div>Made with Christmas spirit ❤️ · <a href="https://discord.gg/4W3re27Ut2">Join our Discord</a> · <a href="./changelog.html">Workshop Changelog</a> · <a href="https://github.com/dospatch/santas-workshop-bot">GitHub project</a></div></footer>
 </div></main>
 <script>
-const countdownDays=document.getElementById('countdownDays'),countdownLabel=document.getElementById('countdownLabel');\nfunction updateChristmasCountdown(){const now=new Date(),year=now.getFullYear();let christmas=new Date(year,11,25);if(now>christmas)christmas=new Date(year+1,11,25);const days=Math.ceil((christmas-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);countdownDays.textContent=days===0?'🎅 Merry Christmas!':`🎄 ${days} day${days===1?'':'s'} to go`;countdownLabel.textContent=days===0?'Christmas is here!':'Until December 25';}\nupdateChristmasCountdown();\nconst sidebar=document.getElementById('sidebar'),menuBtn=document.getElementById('menuBtn'),scrim=document.getElementById('scrim');
+const countdownDays=document.getElementById('countdownDays'),countdownLabel=document.getElementById('countdownLabel');
+function updateChristmasCountdown(){const now=new Date(),year=now.getFullYear();let christmas=new Date(year,11,25);if(now>christmas)christmas=new Date(year+1,11,25);const days=Math.ceil((christmas-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);countdownDays.textContent=days===0?'🎅 Merry Christmas!':`🎄 ${days} day${days===1?'':'s'} to go`;countdownLabel.textContent=days===0?'Christmas is here!':'Until December 25';}
+updateChristmasCountdown();
+const sidebar=document.getElementById('sidebar'),menuBtn=document.getElementById('menuBtn'),scrim=document.getElementById('scrim');
 function closeMenu(){sidebar.classList.remove('open');scrim.classList.remove('show');menuBtn.setAttribute('aria-expanded','false')}
 menuBtn.addEventListener('click',()=>{const open=sidebar.classList.toggle('open');scrim.classList.toggle('show',open);menuBtn.setAttribute('aria-expanded',String(open))});
 scrim.addEventListener('click',closeMenu);sidebar.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',closeMenu));
