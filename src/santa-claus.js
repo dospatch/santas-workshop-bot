@@ -2,11 +2,11 @@ require("dotenv").config();
 const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder } = require("discord.js");
 const http = require("node:http");
 
-const { DISCORD_TOKEN, DISCORD_CLIENT_ID, DISCORD_GUILD_ID, SANTA_ANNOUNCEMENTS_CHANNEL_ID } = process.env;
+const { DISCORD_TOKEN, DISCORD_CLIENT_ID, DISCORD_GUILD_ID, SANTA_ANNOUNCEMENTS_CHANNEL_ID, OPENAI_API_KEY } = process.env;
 if (!DISCORD_TOKEN || !DISCORD_CLIENT_ID || !DISCORD_GUILD_ID) throw new Error("Set DISCORD_TOKEN, DISCORD_CLIENT_ID, and DISCORD_GUILD_ID in this Render service.");
 
 const commands = [
-  new SlashCommandBuilder().setName("santa").setDescription("Get a greeting from Santa Claus"),
+  new SlashCommandBuilder().setName("santa").setDescription("Get a greeting from Santa Claus"),\n  new SlashCommandBuilder().setName("santa-reply").setDescription("Chat with Santa Claus; he replies with Christmas cheer").addStringOption(o => o.setName("message").setDescription("What would you like to ask Santa?").setRequired(true).setMaxLength(600)),
   new SlashCommandBuilder().setName("santa-countdown").setDescription("Get the Christmas countdown"),
   new SlashCommandBuilder().setName("santa-announce").setDescription("Post a Santa announcement (Manage Server)").addStringOption(o => o.setName("message").setDescription("Announcement text").setRequired(true).setMaxLength(1800)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
   new SlashCommandBuilder().setName("santa-activity").setDescription("Get a fun Christmas activity"),
@@ -32,6 +32,18 @@ client.on("interactionCreate", async interaction => {
   if (!interaction.isChatInputCommand()) return;
   try {
     const cmd = interaction.commandName;
+    if (cmd === "santa-reply") {
+      const message = interaction.options.getString("message", true);
+      if (!OPENAI_API_KEY) return interaction.reply({ content: "🎅 Santa’s chat is almost ready! The Workshop owner needs to add OPENAI_API_KEY to this Render service to enable AI replies.", ephemeral: true });
+      await interaction.deferReply();
+      try {
+        const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + OPENAI_API_KEY }, body: JSON.stringify({ model: "gpt-4o-mini", messages: [{ role: "system", content: "You are Santa Claus chatting with members of a friendly Christmas Discord community. Reply warmly, cheerfully, playfully, and in character with gentle Christmas magic. Keep replies concise (2-5 sentences). Be inclusive and kind. Never claim you can see private information, deliver real gifts, or know whether someone is naughty or nice. For unsafe, distressing, or serious topics, respond compassionately and encourage reaching out to a trusted person; do not trivialize." }, { role: "user", content: message }], max_tokens: 220 }), signal: AbortSignal.timeout(25000) });
+        if (!response.ok) throw new Error("OpenAI response status " + response.status);
+        const data = await response.json(); const answer = data.choices?.[0]?.message?.content?.trim();
+        if (!answer) throw new Error("Empty AI response");
+        return interaction.editReply("🎅 " + answer.slice(0, 1900));
+      } catch (error) { console.error("Santa AI reply error:", error); return interaction.editReply("🎅 Ho ho ho! My chat magic is having a little hiccup. Please try again in a moment."); }
+    }
     if (cmd === "santa") return interaction.reply({ content: "🎅 Ho ho ho! Welcome to Santa’s Workshop! Keep spreading Christmas cheer! 🎄", ephemeral: true });
     if (cmd === "santa-countdown") {
       const now = new Date(); let year = now.getFullYear(); const christmas = new Date(year, 11, 25); if (now >= christmas) year++;
