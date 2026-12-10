@@ -5,6 +5,8 @@ const {DISCORD_TOKEN,DISCORD_CLIENT_ID,DISCORD_GUILD_ID,SANTA_MAILBOX_CHANNEL_ID
 if(!DISCORD_TOKEN||!DISCORD_CLIENT_ID)throw new Error("Set DISCORD_TOKEN and DISCORD_CLIENT_ID");
 const commands=[
  new SlashCommandBuilder().setName("santa").setDescription("Get a greeting from Santa"),
+ new SlashCommandBuilder().setName("mrs-claus").setDescription("Get a warm greeting or baking tip from Mrs. Claus"),
+ new SlashCommandBuilder().setName("kindness-challenge").setDescription("Get today’s North Pole kindness challenge"),
  new SlashCommandBuilder().setName("christmas-countdown").setDescription("Countdown to Christmas"),
  new SlashCommandBuilder().setName("letter-to-santa").setDescription("Send Santa a private wish letter").addStringOption(o=>o.setName("letter").setDescription("Your letter").setRequired(true).setMaxLength(1500)),
  new SlashCommandBuilder().setName("setup-santa").setDescription("Create starter roles and channels"),
@@ -84,6 +86,8 @@ client.on("interactionCreate",async i=>{
   }
   if(!i.isChatInputCommand())return;
   if(i.commandName==="santa")return i.reply({content:"🎅 Ho ho ho! Welcome to Santa's Workshop! 🎄",ephemeral:true});
+  if(i.commandName==="mrs-claus"){const tips=["🤶 Mrs. Claus says: Bake a little kindness into today—send someone a cheerful message!","🍪 Mrs. Claus’s cookie tip: Chill the dough before baking for cookies that hold their shape.","❤️ Mrs. Claus says: Thank a helper in your life today. Small kindnesses make the North Pole brighter!"];return i.reply({content:tips[Math.floor(Math.random()*tips.length)],ephemeral:true});}
+  if(i.commandName==="kindness-challenge"){const challenges=["Send a sincere thank-you to someone who helped you.","Invite someone new into the conversation.","Share a kind compliment without asking for anything back.","Help tidy a shared space or channel.","Check in on a friend and ask how they are doing."];const day=Math.floor(Date.now()/86400000),challenge=challenges[day%challenges.length];return i.reply({content:"🎄 **North Pole Kindness Challenge**\n"+challenge+"\n\nComplete it today and spread a little Workshop cheer! 🎅",ephemeral:true});}
   if(i.commandName==="workshop-changelog"){
    const channel=i.guild.channels.cache.find(c=>["changelog","workshop-updates","📜・changelog"].includes(c.name)&&c.isTextBased());
    if(!channel)return i.reply({content:"📜 I couldn't find #changelog. An admin can add it with /setup-santa.",ephemeral:true});
@@ -266,19 +270,10 @@ client.on("interactionCreate",async i=>{
      await i.guild.channels.create({name,type:channelType,parent:parent.id,...(channelType===ChannelType.GuildText?{topic}:{}),permissionOverwrites:staffOverwrites,reason:"Santa Workshop community setup"});channels++;
     }
    }
-   // Rebuild approved: remove legacy channels/categories not part of the new Workshop layout.
-   let removedChannels=0,removedCategories=0;
-   const removableTypes=new Set([ChannelType.GuildText,ChannelType.GuildVoice,ChannelType.GuildAnnouncement,ChannelType.GuildStageVoice,ChannelType.GuildForum,ChannelType.GuildMedia]);
-   for(const channel of [...i.guild.channels.cache.values()]){
-    if(channel.type===ChannelType.GuildCategory){
-     if(!desiredCategoryNames.has(channel.name)){try{await channel.delete("Santa Workshop server rebuild: remove legacy category");removedCategories++;}catch(deleteError){console.warn("Skipping legacy category the bot cannot access:",channel.name,channel.id,deleteError?.code||deleteError?.message);}}
-     continue;
-    }
-    if(removableTypes.has(channel.type)&&!desiredChannelNames.has(channel.name)){
-     try{await channel.delete("Santa Workshop server rebuild: remove legacy channel");removedChannels++;}catch(deleteError){console.warn("Skipping legacy channel the bot cannot access:",channel.name,channel.id,deleteError?.code||deleteError?.message);}
-    }
-   }
-   return i.editReply("🎅 Santa Workshop rebuild finished! Created "+roles+" roles, "+categories+" categories, and "+channels+" channels. Removed "+removedChannels+" legacy channels and "+removedCategories+" legacy categories. New layout retained.");
+   // Safety policy: preserve existing channels and categories outside this desired layout. No legacy deletion is performed.
+   const retainedLegacyChannels=[...i.guild.channels.cache.values()].filter(channel=>removableTypes.has(channel.type)&&!desiredChannelNames.has(channel.name)).length;
+   const retainedLegacyCategories=[...i.guild.channels.cache.values()].filter(channel=>channel.type===ChannelType.GuildCategory&&!desiredCategoryNames.has(channel.name)).length;
+   return i.editReply("🎅 Santa Workshop rebuild finished! Created "+roles+" roles, "+categories+" categories, and "+channels+" channels. Preserved "+retainedLegacyChannels+" existing legacy channels and "+retainedLegacyCategories+" existing legacy categories. No existing items were deleted.");
   }
  }catch(e){console.error(e);const msg="Something went wrong. Check bot logs.";if(i.deferred||i.replied)await i.followUp({content:msg,ephemeral:true}).catch(()=>{});else await i.reply({content:msg,ephemeral:true}).catch(()=>{});}
 });
