@@ -92,6 +92,8 @@ client.on("interactionCreate",async i=>{
   if(i.commandName==="workshop-changelog"){
    const channel=i.guild.channels.cache.find(c=>["changelog","workshop-updates","📜・changelog"].includes(c.name)&&c.isTextBased());
    if(!channel)return i.reply({content:"📜 I couldn't find #changelog. An admin can add it with /setup-santa.",ephemeral:true});
+   const memberPermissions=channel.permissionsFor(i.member);
+   if(!memberPermissions?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory]))return i.reply({content:"🔒 You need access to view this changelog channel (View Channel and Read Message History).",ephemeral:true});
    const recent=await channel.messages.fetch({limit:5}).catch(()=>null);
    if(!recent||!recent.size)return i.reply({content:"📜 The Workshop changelog is empty for now.",ephemeral:true});
    const lines=[...recent.values()].filter(m=>m.embeds.length||m.content).slice(0,5).map(m=>{const e=m.embeds[0];return "• **"+(e?.title||"Workshop update")+"** — "+((e?.description||m.content||"").replace(/\\s+/g," ").slice(0,220));});
