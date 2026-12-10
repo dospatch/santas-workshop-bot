@@ -24,7 +24,7 @@ This reference follows the Node.js Gateway bot command registrations in `src/ind
 | `/workshop-help` | Display the expanded command center guide for community, events, tickets, updates, and staff tools. |
 | `/workshop-changelog` | View recent grouped updates from the changelog channel. |
 | `/workshop-issue title:<title> details:<details> severity:<level> status:<status>` | Staff posts a formatted issue embed to the bug-reports channel. Severity: Low, Medium, High, Critical. Status: Open, Investigating, In Progress, Monitoring, Resolved. |
-| `/workshop-issue-update issue_id:<ID> status:<status> update:<note>` | Staff updates the existing issue embed status and optionally adds a progress or resolution note. Issue IDs begin with `WS-`. The active issue lookup is in memory and resets on bot restart. |
+| `/workshop-issue-update issue_id:<ID> status:<status> update:<note>` | Staff updates the existing issue embed status and optionally adds a progress or resolution note. Issue IDs begin with `WS-`. The issue ID lookup first uses memory, then recovers the matching embed by scanning up to the latest 500 messages in the bug-reports channel after a bot restart (ensure Discord message history is accessible). |
 
 ## 🎁 Events and community contributions
 
