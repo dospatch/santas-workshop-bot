@@ -23,6 +23,7 @@ This reference follows the Node.js Gateway bot command registrations in `src/ind
 | `/ticket-close` | Close the current support ticket. |
 | `/workshop-help` | Display the bot command guide. |
 | `/workshop-changelog` | View recent grouped updates from the changelog channel. |
+| `/workshop-issue title:<title> details:<details> severity:<level> status:<status>` | Staff posts a formatted issue embed to the bug-reports channel. Severity: Low, Medium, High, Critical. Status: Open, Investigating, In Progress, Monitoring, Resolved. |
 
 ## 🎁 Events and community contributions
 
@@ -42,7 +43,7 @@ This reference follows the Node.js Gateway bot command registrations in `src/ind
 | `/welcome-setup` | Configure the welcome message and rules acceptance panel. |
 | `/self-roles` | Post the festive self-role buttons. |
 | `/nice-naughty member:<member> list:<Nice/Naughty>` | Assign a member to a seasonal list. |
-| `/workshop-update added:<text> fixed:<text> bugs:<text>` | Staff publishes one grouped changelog message with any supplied sections. |
+| `/workshop-update added:<text> fixed:<text> bugs:<text> roadmap:<text>` | Staff publishes one grouped changelog embed with any supplied sections, including Roadmap. |
 
 ## Permissions
 
