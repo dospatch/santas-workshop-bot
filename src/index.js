@@ -271,6 +271,7 @@ client.on("interactionCreate",async i=>{
     }
    }
    // Safety policy: preserve existing channels and categories outside this desired layout. No legacy deletion is performed.
+   const removableTypes=new Set([ChannelType.GuildText,ChannelType.GuildVoice,ChannelType.GuildAnnouncement,ChannelType.GuildStageVoice,ChannelType.GuildForum,ChannelType.GuildMedia]);
    const retainedLegacyChannels=[...i.guild.channels.cache.values()].filter(channel=>removableTypes.has(channel.type)&&!desiredChannelNames.has(channel.name)).length;
    const retainedLegacyCategories=[...i.guild.channels.cache.values()].filter(channel=>channel.type===ChannelType.GuildCategory&&!desiredCategoryNames.has(channel.name)).length;
    return i.editReply("🎅 Santa Workshop rebuild finished! Created "+roles+" roles, "+categories+" categories, and "+channels+" channels. Preserved "+retainedLegacyChannels+" existing legacy channels and "+retainedLegacyCategories+" existing legacy categories. No existing items were deleted.");
