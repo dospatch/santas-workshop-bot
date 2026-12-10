@@ -10,6 +10,7 @@ const commands=[
  new SlashCommandBuilder().setName("christmas-countdown").setDescription("Countdown to Christmas"),
  new SlashCommandBuilder().setName("letter-to-santa").setDescription("Send Santa a private wish letter").addStringOption(o=>o.setName("letter").setDescription("Your letter").setRequired(true).setMaxLength(1500)),
  new SlashCommandBuilder().setName("setup-santa").setDescription("Create starter roles and channels"),
+ new SlashCommandBuilder().setName("workshop-repair").setDescription("Audit Workshop server and identify safe repair steps (staff)"),
  new SlashCommandBuilder().setName("workshop-permissions").setDescription("Repair Workshop staff role and channel permissions (staff)"),
  new SlashCommandBuilder().setName("welcome-setup").setDescription("Set up the welcome message and rules acceptance"),
  new SlashCommandBuilder().setName("self-roles").setDescription("Post the festive community self-roles panel"),
@@ -155,6 +156,23 @@ client.on("interactionCreate",async i=>{
    const letter=i.options.getString("letter",true);
    await mailbox.send({embeds:[{color:0xc62828,title:"📬 A New Letter to Santa",description:letter,footer:{text:"Santa's Workshop Mailbox"},timestamp:new Date().toISOString(),author:{name:"From: "+i.user.username}}]});
    return i.editReply("📬 Your letter was delivered to Santa's mailbox! Santa's helpers can now review it. 🎅");
+  }
+  if(i.commandName==="workshop-repair"){
+   if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});
+   await i.deferReply({ephemeral:true});
+   const guild=i.guild,bot=guild.members.me;
+   const mustHave=["🎄 START HERE","🏠 THE WORKSHOP","🎁 CHRISTMAS ACTIVITIES","📬 SANTA’S MAILROOM","🛠️ STAFF WORKSHOP","🔊 VOICE CHANNELS"];
+   const expectedRoles=["🎅 Santa","🤶 Mrs. Claus","🧝 Head Elf","🧝 Elf","🎁 VIP","❄️ Member","🔒 Unverified","🛡️ Moderator","🎄 Event Team","🤖 Bots","Santa's Helpers","Elf Team","Reindeer Crew","Nice List","Chief Elf","Workshop VIP","Holiday Event Team"];
+   const missingCats=mustHave.filter(name=>!guild.channels.cache.some(c=>c.name===name&&c.type===ChannelType.GuildCategory));
+   const missingRoles=expectedRoles.filter(name=>!guild.roles.cache.some(r=>r.name===name));
+   const staffRoles=guild.roles.cache.filter(r=>["Santa's Helpers","Chief Elf","🛡️ Moderator","Moderator"].includes(r.name));
+   const botHighest=bot?.roles.highest;
+   const hierarchy=staffRoles.filter(r=>r.managed||!botHighest||r.position>=botHighest.position).map(r=>r.name+(r.managed?" (integration-managed)": " (at/above bot role)"));
+   const missingPerms=["ManageRoles","ManageChannels","ViewChannel","SendMessages","ReadMessageHistory"].filter(p=>!bot?.permissions.has(PermissionFlagsBits[p])).map(p=>p.replace(/([A-Z])/g," $1").trim());
+   const staffCategory=guild.channels.cache.find(c=>c.name==="🛠️ STAFF WORKSHOP"&&c.type===ChannelType.GuildCategory);
+   const staffText=["🔒・staff-chat","📋・staff-announcements","📝・mod-logs","🐛・bug-reports","📜・changelog"].filter(name=>!guild.channels.cache.some(c=>c.name===name&&c.type===ChannelType.GuildText));
+   const lines=["🎅 **Workshop server audit** — safe diagnostic only; no items were created, deleted, or permission-edited.","**Missing layout categories:** "+(missingCats.join(", ")||"None"),"**Missing starter roles:** "+(missingRoles.join(", ")||"None"),"**Missing staff channels:** "+(staffText.join(", ")||"None"),"**Bot effective server permissions missing:** "+(missingPerms.join(", ")||"None detected"),"**Staff roles hierarchy/management blockers:** "+(hierarchy.join(", ")||"None detected"),"**Staff category:** "+(staffCategory?"Found":"Missing"),"**Bot highest role:** "+(botHighest?.name||"unknown")+" (position "+(botHighest?.position??"unknown")+")","\nNext safe steps: grant the bot role the listed missing permissions through Server Settings → Roles; ensure its role sits above any editable staff roles. Integration-managed roles must be adjusted from their owning integration, not by this bot. Then run /workshop-permissions for channel-only repair or /setup-santa to add missing starter items (it preserves existing items)."];
+   return i.editReply({content:lines.join("\n").slice(0,1900)});
   }
   if(i.commandName==="workshop-permissions"){
    if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required.",ephemeral:true});
