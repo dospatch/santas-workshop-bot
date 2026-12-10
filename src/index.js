@@ -9,6 +9,7 @@ const commands=[
  new SlashCommandBuilder().setName("kindness-challenge").setDescription("Get today’s North Pole kindness challenge"),
  new SlashCommandBuilder().setName("christmas-countdown").setDescription("Countdown to Christmas"),
  new SlashCommandBuilder().setName("letter-to-santa").setDescription("Send Santa a private wish letter").addStringOption(o=>o.setName("letter").setDescription("Your letter").setRequired(true).setMaxLength(1500)),
+ new SlashCommandBuilder().setName("setup-workshop").setDescription("Preview, audit, or apply festive role colors safely").addStringOption(o=>o.setName("action").setDescription("Choose preview, confirm, or audit").setRequired(true).addChoices({name:"Preview changes",value:"preview"},{name:"Confirm role colors",value:"confirm"},{name:"Audit roles",value:"audit"})),
  new SlashCommandBuilder().setName("setup-santa").setDescription("Create starter roles and channels"),
  new SlashCommandBuilder().setName("workshop-repair").setDescription("Audit Workshop server and identify safe repair steps (staff)"),
  new SlashCommandBuilder().setName("workshop-permissions").setDescription("Repair Workshop staff role and channel permissions (staff)"),
@@ -86,6 +87,48 @@ client.on("interactionCreate",async i=>{
    await i.member.roles.add(role);return i.reply({content:"🎁 You joined "+roleName+"! Merry Christmas!",ephemeral:true});
   }
   if(!i.isChatInputCommand())return;
+  if(i.commandName==="setup-workshop"){
+   if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild)||!i.memberPermissions.has(PermissionFlagsBits.ManageRoles))return i.reply({content:"🔒 You need Manage Server and Manage Roles permissions to run this setup.",ephemeral:true});
+   const action=i.options.getString("action",true);
+   const palette=[
+    {names:["Owner"],label:"Owner",color:0xf1c40f},
+    {names:["Santa Claus","Santa"],label:"Santa Claus",color:0xe53935},
+    {names:["Mrs Claus","Mrs. Claus"],label:"Mrs Claus",color:0xe84393},
+    {names:["Chief Elf"],label:"Chief Elf",color:0x2ecc71},
+    {names:["Head Elf","🧝 Head Elf"],label:"Head Elf",color:0x27ae60},
+    {names:["Elf Team","Elf"],label:"Elf Team",color:0x16a085},
+    {names:["Moderator","🛡️ Moderator"],label:"Moderator",color:0x3498db},
+    {names:["Workshop VIP","VIP","🎁 VIP"],label:"VIP",color:0xf39c12},
+    {names:["Holiday Event Team","Event Team","🎄 Event Team"],label:"Event Team",color:0x9b59b6},
+    {names:["Reindeer Crew"],label:"Reindeer Crew",color:0x795548},
+    {names:["Santa's Helpers"],label:"Santa's Helpers",color:0xe67e22},
+    {names:["Member","❄️ Member"],label:"Member",color:0x5dade2},
+    {names:["Unverified","🔒 Unverified"],label:"Unverified",color:0x95a5a6},
+    {names:["Bots","🤖 Bots"],label:"Bots",color:0x1abc9c},
+    {names:["Nice List"],label:"Nice List",color:0xff69b4}
+   ];
+   const guild=i.guild,botMember=guild.members.me,botHighest=botMember?.roles.highest;
+   const results=palette.map(item=>{const role=guild.roles.cache.find(r=>item.names.some(n=>r.name.toLowerCase()===n.toLowerCase()));return {...item,role,editable:Boolean(role&&!role.managed&&botHighest&&role.position<botHighest.position)};});
+   if(action==="audit"){
+    const lines=results.map(item=>item.role?(item.role.name+" — "+(item.role.hexColor||"#000000")+" — "+(item.role.managed?"integration-managed":item.editable?"editable by bot":"blocked by role hierarchy")):(item.label+" — missing (not created)"));
+    return i.reply({content:"🎄 **Workshop role audit (read-only)**\n"+lines.join("\n")+"\n\nNo roles were changed or created. The bot must have Manage Roles and sit above each role it edits.",ephemeral:true});
+   }
+   if(action==="preview"){
+    const lines=results.map(item=>item.role?(item.role.name+" → #"+item.color.toString(16).padStart(6,"0")+(item.editable?"":" (not editable; will skip)")):(item.label+" — not found; will skip"));
+    return i.reply({content:"🎨 **Santa’s Workshop role-color preview**\n"+lines.join("\n")+"\n\nPreview only: no changes made. Run /setup-workshop with action confirm to apply editable colors. Existing roles and channels are preserved; missing roles are not created.",ephemeral:true});
+   }
+   if(action==="confirm"){
+    await i.deferReply({ephemeral:true});
+    let updated=0,skipped=0;const notes=[];
+    for(const item of results){
+     if(!item.role){skipped++;notes.push(item.label+": role not found");continue;}
+     if(!item.editable){skipped++;notes.push(item.role.name+": bot hierarchy or managed-role restriction");continue;}
+     try{await item.role.setColor(item.color,"Santa Workshop role color setup confirmed by server staff");updated++;}
+     catch(error){skipped++;notes.push(item.role.name+": Discord rejected update ("+(error.code||error.message)+")");}
+    }
+    return i.editReply("🎄 **Role color setup finished**\nUpdated: "+updated+"\nSkipped: "+skipped+"\n"+(notes.length?"\n**Skipped details:**\n"+notes.slice(0,12).join("\n"):"\n✅ All matched editable roles received their festive colors.")+"\n\nNo roles or channels were deleted or created. Role hierarchy was not rearranged automatically.");
+   }
+  }
   if(i.commandName==="santa")return i.reply({content:"🎅 Ho ho ho! Welcome to Santa's Workshop! 🎄",ephemeral:true});
   if(i.commandName==="mrs-claus"){const tips=["🤶 Mrs. Claus says: Bake a little kindness into today—send someone a cheerful message!","🍪 Mrs. Claus’s cookie tip: Chill the dough before baking for cookies that hold their shape.","❤️ Mrs. Claus says: Thank a helper in your life today. Small kindnesses make the North Pole brighter!"];return i.reply({content:tips[Math.floor(Math.random()*tips.length)],ephemeral:true});}
   if(i.commandName==="kindness-challenge"){const challenges=["Send a sincere thank-you to someone who helped you.","Invite someone new into the conversation.","Share a kind compliment without asking for anything back.","Help tidy a shared space or channel.","Check in on a friend and ask how they are doing."];const day=Math.floor(Date.now()/86400000),challenge=challenges[day%challenges.length];return i.reply({content:"🎄 **North Pole Kindness Challenge**\n"+challenge+"\n\nComplete it today and spread a little Workshop cheer! 🎅",ephemeral:true});}
