@@ -5,8 +5,11 @@ const http = require("node:http");
 const { DISCORD_TOKEN, DISCORD_CLIENT_ID, DISCORD_GUILD_ID, MRS_CLAUS_WELCOME_CHANNEL_ID, OPENAI_API_KEY } = process.env;
 if (!DISCORD_TOKEN || !DISCORD_CLIENT_ID || !DISCORD_GUILD_ID) throw new Error("Set DISCORD_TOKEN, DISCORD_CLIENT_ID, and DISCORD_GUILD_ID in this Render service.");
 
+const pick = list => list[Math.floor(Math.random() * list.length)];
+
 const commands = [
   new SlashCommandBuilder().setName("mrs-claus").setDescription("Get a warm greeting from Mrs. Claus"),
+  new SlashCommandBuilder().setName("mrs-countdown").setDescription("Get a live countdown to Christmas"),
   new SlashCommandBuilder().setName("mrs-reply").setDescription("Chat with Mrs. Claus; she replies warmly").addStringOption(o => o.setName("message").setDescription("What would you like to ask Mrs. Claus?").setRequired(true).setMaxLength(600)),
   new SlashCommandBuilder().setName("mrs-welcome").setDescription("Get a warm Workshop welcome"),
   new SlashCommandBuilder().setName("mrs-goodnight").setDescription("Get a cozy goodnight message"),
@@ -64,6 +67,25 @@ client.on("interactionCreate", async interaction => {
   if (!interaction.isChatInputCommand()) return;
   try {
     const cmd = interaction.commandName;
+    if (cmd === "mrs-countdown") {
+      // Christmas midnight in America/Chicago (Central Time; UTC-6 on December 25).
+      // Discord's relative timestamp is rendered and refreshed live by Discord clients.
+      const now = Date.now();
+      const centralYear = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric" }).format(new Date(now)));
+      let target = Date.UTC(centralYear, 11, 25, 6, 0, 0);
+      if (now >= target) target = Date.UTC(centralYear + 1, 11, 25, 6, 0, 0);
+      const timestamp = Math.floor(target / 1000);
+      const remainingSeconds = Math.max(0, Math.floor((target - now) / 1000));
+      const days = Math.floor(remainingSeconds / 86400);
+      const hours = Math.floor((remainingSeconds % 86400) / 3600);
+      const minutes = Math.floor((remainingSeconds % 3600) / 60);
+      const seconds = remainingSeconds % 60;
+      if (remainingSeconds === 0) return interaction.reply({ content: "🎄 Merry Christmas! Christmas is here! 🤶", ephemeral: true });
+      return interaction.reply({
+        content: "🎄 **" + days + " days, " + hours + " hours, " + minutes + " minutes, and " + seconds + " seconds until Christmas!**\\n🤶 Mrs. Claus is counting down with you!\\n\\n⏳ Live countdown: <t:" + timestamp + ":R>\\n🕰️ Christmas begins: <t:" + timestamp + ":F> (Central Time).",
+        ephemeral: true
+      });
+    }
     if (cmd === "mrs-reply") {
       const message = interaction.options.getString("message", true);
       const channelContext = [interaction.channel?.name, interaction.channel?.parent?.name].filter(Boolean).join(" ").toLowerCase();
