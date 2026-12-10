@@ -203,9 +203,19 @@ client.on("interactionCreate",async i=>{
   if(i.commandName==="workshop-issue-update"){
    if(!i.memberPermissions.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"Manage Server permission is required to update issue reports.",ephemeral:true});
    const issueId=i.options.getString("issue_id",true).toUpperCase(),status=i.options.getString("status",true),note=i.options.getString("update");
-   const record=workshopIssues.get(issueId);
-   if(!record)return i.reply({content:"I couldn’t find **"+issueId+"** in the active issue tracker. Issue tracking records are held in bot memory and are cleared if the bot restarts.",ephemeral:true});
-   const channel=i.guild.channels.cache.get(record.channelId),message=await channel?.messages.fetch(record.messageId).catch(()=>null);
+   let record=workshopIssues.get(issueId),channel=null,message=null;
+   if(record){channel=i.guild.channels.cache.get(record.channelId);message=await channel?.messages.fetch(record.messageId).catch(()=>null);}
+   // Recovery fallback: reconstruct the issue pointer from the durable Discord embed if in-memory tracking was reset.
+   if(!message){
+    channel=i.guild.channels.cache.find(c=>["🐛・bug-reports","bug-reports","issues"].includes(c.name)&&c.isTextBased());
+    if(channel){let before;for(let page=0;page<5&&!message;page++){
+     const batch=await channel.messages.fetch({limit:100,...(before?{before}:{})}).catch(()=>null);if(!batch?.size)break;
+     message=batch.find(m=>m.embeds.some(e=>e.fields?.some(f=>f.name==="🆔 Tracking ID"&&f.value===issueId)))||null;
+     before=batch.last()?.id;if(batch.size<100)break;
+    }}
+    if(message)record={channelId:channel.id,messageId:message.id};
+   }
+   if(!record||!message)return i.reply({content:"I couldn’t find **"+issueId+"** in the latest 500 issue messages. The tracker can recover IDs from the Discord report embeds after a bot restart.",ephemeral:true});
    if(!message?.embeds?.length)return i.reply({content:"The issue message could not be found. It may have been deleted.",ephemeral:true});
    const labels={open:"🟢 Open",investigating:"🔎 Investigating",in_progress:"🛠️ In Progress",monitoring:"👀 Monitoring",resolved:"✅ Resolved"};
    const fields=message.embeds[0].fields.map(field=>field.name==="📌 Current Status"?{...field,value:labels[status]||status}:field);
