@@ -2,11 +2,11 @@ require("dotenv").config();
 const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, EmbedBuilder } = require("discord.js");
 const http = require("node:http");
 
-const { DISCORD_TOKEN, DISCORD_CLIENT_ID, DISCORD_GUILD_ID, MRS_CLAUS_WELCOME_CHANNEL_ID } = process.env;
+const { DISCORD_TOKEN, DISCORD_CLIENT_ID, DISCORD_GUILD_ID, MRS_CLAUS_WELCOME_CHANNEL_ID, OPENAI_API_KEY } = process.env;
 if (!DISCORD_TOKEN || !DISCORD_CLIENT_ID || !DISCORD_GUILD_ID) throw new Error("Set DISCORD_TOKEN, DISCORD_CLIENT_ID, and DISCORD_GUILD_ID in this Render service.");
 
 const commands = [
-  new SlashCommandBuilder().setName("mrs-claus").setDescription("Get a warm greeting from Mrs. Claus"),
+  new SlashCommandBuilder().setName("mrs-claus").setDescription("Get a warm greeting from Mrs. Claus"),\n  new SlashCommandBuilder().setName("mrs-reply").setDescription("Chat with Mrs. Claus; she replies warmly").addStringOption(o => o.setName("message").setDescription("What would you like to ask Mrs. Claus?").setRequired(true).setMaxLength(600)),
   new SlashCommandBuilder().setName("mrs-welcome").setDescription("Get a warm Workshop welcome"),
   new SlashCommandBuilder().setName("mrs-goodnight").setDescription("Get a cozy goodnight message"),
   new SlashCommandBuilder().setName("mrs-cookie").setDescription("Get a holiday cookie recipe tip"),
@@ -42,6 +42,18 @@ client.on("interactionCreate", async interaction => {
   if (!interaction.isChatInputCommand()) return;
   try {
     const cmd = interaction.commandName;
+    if (cmd === "mrs-reply") {
+      const message = interaction.options.getString("message", true);
+      if (!OPENAI_API_KEY) return interaction.reply({ content: "🤶 Mrs. Claus’s chat is almost ready! The Workshop owner needs to add OPENAI_API_KEY to this Render service to enable AI replies.", ephemeral: true });
+      await interaction.deferReply();
+      try {
+        const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + OPENAI_API_KEY }, body: JSON.stringify({ model: "gpt-4o-mini", messages: [{ role: "system", content: "You are Mrs. Claus chatting with members of a friendly Christmas Discord community. Reply warmly, gently, thoughtfully, and in character with cozy Christmas cheer. Keep replies concise (2-5 sentences). Be inclusive and kind. Never claim you can see private information, deliver real gifts, or know whether someone is naughty or nice. For unsafe, distressing, or serious topics, respond compassionately and encourage reaching out to a trusted person; do not trivialize." }, { role: "user", content: message }], max_tokens: 220 }), signal: AbortSignal.timeout(25000) });
+        if (!response.ok) throw new Error("OpenAI response status " + response.status);
+        const data = await response.json(); const answer = data.choices?.[0]?.message?.content?.trim();
+        if (!answer) throw new Error("Empty AI response");
+        return interaction.editReply("🤶 " + answer.slice(0, 1900));
+      } catch (error) { console.error("Mrs. Claus AI reply error:", error); return interaction.editReply("🤶 Oh dear, my chat magic is having a little hiccup. Please try again in a moment."); }
+    }
     if (cmd === "mrs-claus") return interaction.reply({ content: pick(["🤶 Mrs. Claus says: Welcome, dear friend! May your day be filled with kindness and Christmas cheer. ❤️","🍪 Mrs. Claus says: A little kindness is the sweetest treat of all!","🎄 Mrs. Claus says: You belong in our Workshop family. Make someone smile today!"]), ephemeral: true });
     if (cmd === "mrs-welcome") return interaction.reply({ content: "🤶 Welcome, dear friend, to Santa’s Workshop! We’re delighted you’re here. Please check the rules, say hello, and spread a little cheer! ❤️", ephemeral: true });
     if (cmd === "mrs-goodnight") return interaction.reply({ content: "🌙 Mrs. Claus wishes you a peaceful night, sweet dreams, and a little Christmas magic. Rest well! 🎄", ephemeral: true });
