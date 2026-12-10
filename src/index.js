@@ -149,7 +149,7 @@ client.on("interactionCreate",async i=>{
    ).setFooter({text:"Live data from Discord"}).setTimestamp();
    return i.reply({embeds:[embed],ephemeral:true});
   }
-  if(i.commandName==="christmas-countdown"){const n=new Date(),t=new Date(n.getFullYear(),11,25);if(n>t)t.setFullYear(t.getFullYear()+1);return i.reply({content:"🎄 "+Math.ceil((t-n)/86400000)+" days until Christmas!",ephemeral:true});}
+  if(i.commandName==="christmas-countdown"){const now=new Date();let year=now.getFullYear();let target=new Date(Date.UTC(year,11,25,6,0,0));if(now>=target){year++;target=new Date(Date.UTC(year,11,25,6,0,0));}const timestamp=Math.floor(target.getTime()/1000);return i.reply({content:"🎄 **Christmas is <t:"+timestamp+":R>!** Ho ho ho! 🎅\n🕰️ Christmas Day begins <t:"+timestamp+":F> (Central Time).",ephemeral:true});}
   if(i.commandName==="letter-to-santa"){
    await i.deferReply({ephemeral:true});
    if(!SANTA_MAILBOX_CHANNEL_ID)return i.editReply("📭 Santa's mailbox is not configured yet. Ask a server admin to set SANTA_MAILBOX_CHANNEL_ID to the private mailbox channel ID.");
