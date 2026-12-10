@@ -9,7 +9,7 @@ This reference follows the Node.js Gateway bot command registrations in `src/ind
 | `/santa` | Get a festive greeting from Santa. |
 | `/christmas-countdown` | See the countdown to Christmas. |
 | `/letter-to-santa` | Send a wish letter. Forwarding depends on the configured mailbox channel. |
-| `/workshop-stats` | View live server member, channel, and role statistics. |
+| `/workshop-stats` | View live server member, channel, and role statistics. |\n| `/mrs-claus` | Get a Mrs. Claus greeting or baking tip. |\n| `/kindness-challenge` | Get a daily kindness prompt. |
 | `/workshop-profile` | View your Workshop coins, check-ins, and Nice/Naughty status. |
 | `/wish-list` | Share your holiday wishes. |
 | `/workshop-coins` | Check your coin balance. |
@@ -19,9 +19,9 @@ This reference follows the Node.js Gateway bot command registrations in `src/ind
 | `/secret-santa action:Join/Leave` | Opt into or out of the Secret Santa activity. |
 | `/advent-reward` | Claim today's Advent reward. |
 | `/leaderboard` | View the Workshop coin leaderboard. |
-| `/ticket reason:<reason>` | Open a private support ticket. |
+| `/setup-tickets` | Publish or refresh the private support dropdown with six ticket categories; existing panel is refreshed instead of duplicated. |\n| `/ticket reason:<reason>` | Open a private support ticket. |
 | `/ticket-close` | Close the current support ticket. |
-| `/workshop-help` | Display the bot command guide. |
+| `/workshop-help` | Display the expanded command center guide for community, events, tickets, updates, and staff tools. |
 | `/workshop-changelog` | View recent grouped updates from the changelog channel. |
 | `/workshop-issue title:<title> details:<details> severity:<level> status:<status>` | Staff posts a formatted issue embed to the bug-reports channel. Severity: Low, Medium, High, Critical. Status: Open, Investigating, In Progress, Monitoring, Resolved. |
 | `/workshop-issue-update issue_id:<ID> status:<status> update:<note>` | Staff updates the existing issue embed status and optionally adds a progress or resolution note. Issue IDs begin with `WS-`. The active issue lookup is in memory and resets on bot restart. |
