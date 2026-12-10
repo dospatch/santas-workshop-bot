@@ -62,3 +62,6 @@ The current Gateway implementation stores several gameplay records (including co
 - **Cloudflare Workers edition:** the letter command returns a starter response and does not save or forward letters.
 - **Node.js Gateway edition:** letters can be forwarded to the configured `SANTA_MAILBOX_CHANNEL_ID`; restrict that channel to trusted helpers.
 
+
+
+Ticket closure: `/ticket-close` or the ticket panel's Close Ticket button now attempts to save a transcript in a recognized staff log channel before deleting the ticket channel. Create a private staff-only `#ticket-logs` channel to retain transcripts.
