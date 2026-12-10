@@ -218,8 +218,10 @@ client.on("interactionCreate",async i=>{
    if(!record||!message)return i.reply({content:"I couldn’t find **"+issueId+"** in the latest 500 issue messages. The tracker can recover IDs from the Discord report embeds after a bot restart.",ephemeral:true});
    if(!message?.embeds?.length)return i.reply({content:"The issue message could not be found. It may have been deleted.",ephemeral:true});
    const labels={open:"🟢 Open",investigating:"🔎 Investigating",in_progress:"🛠️ In Progress",monitoring:"👀 Monitoring",resolved:"✅ Resolved"};
+   const updateFieldName=status==="resolved"?"✅ Resolution / Update":"📝 Latest Update";
    const fields=message.embeds[0].fields.map(field=>field.name==="📌 Current Status"?{...field,value:labels[status]||status}:field);
-   if(note)fields.push({name:status==="resolved"?"✅ Resolution / Update":"📝 Latest Update",value:note,inline:false});
+   // Keep the embed compact on mobile: replace the previous progress note instead of stacking duplicate fields.
+   if(note){const existing=fields.findIndex(field=>field.name==="📝 Latest Update"||field.name==="✅ Resolution / Update");const updateField={name:updateFieldName,value:note.slice(0,1000),inline:false};if(existing>=0)fields[existing]=updateField;else fields.push(updateField);}
    const embed=EmbedBuilder.from(message.embeds[0]).setFields(fields).setTimestamp();
    await message.edit({embeds:[embed]});
    return i.reply({content:"🎄 Issue **"+issueId+"** updated to **"+(labels[status]||status)+"**"+(note?" with your note.":"."),ephemeral:true});
