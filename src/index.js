@@ -183,7 +183,10 @@ client.on("interactionCreate",async i=>{
     await tryOverwrite(client.user.id,"Santa bot",{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageChannels:true},"Ensure Santa bot can access staff area");
     if(!channelHadFailure)channelsUpdated++;
    }
-   const summary="🎅 Staff permission repair diagnostic\nUpdated "+rolesUpdated+"/"+staffRoles.length+" staff roles.\nFully updated "+channelsUpdated+"/"+targets.length+" staff areas.\nFailed operations: "+skipped.length+".";
+   const summary="🎅 Staff permission repair diagnostic\nUpdated "+rolesUpdated+"/"+staffRoles.length+" staff roles.\nFully updated "+channelsUpdated+"/"+targets.length+" staff areas.\nFailed operations: "+skipped.length+"."
+    +(botMissing.length?"\n❗ Bot is missing server permissions: "+botMissing.join(", ")+".":"")
+    +(hierarchyBlocked.length?"\n❗ Bot's highest role ("+(botHighest?.name||"unknown")+") is not above: "+hierarchyBlocked.map(r=>r.name).join(", ")+".":"")
+    +"\nBot highest role: "+(botHighest?.name||"unknown")+" (position "+(botHighest?.position??"unknown")+").";
    if(!skipped.length)return i.editReply(summary+"\n✅ No Discord permission errors were detected.");
    const details=skipped.slice(0,12).map((item,index)=>(index+1)+". "+item).join("\n");
    const extra=skipped.length>12?"\n…plus "+(skipped.length-12)+" more failures.":"";
