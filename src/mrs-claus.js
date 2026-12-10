@@ -82,7 +82,7 @@ client.on("interactionCreate", async interaction => {
       const seconds = remainingSeconds % 60;
       if (remainingSeconds === 0) return interaction.reply({ content: "🎄 Merry Christmas! Christmas is here! 🤶", ephemeral: true });
       return interaction.reply({
-        content: "🎄 **" + days + " days, " + hours + " hours, " + minutes + " minutes, and " + seconds + " seconds until Christmas!**\\n🤶 Mrs. Claus is counting down with you!\\n\\n⏳ Live countdown: <t:" + timestamp + ":R>\\n🕰️ Christmas begins: <t:" + timestamp + ":F> (Central Time).",
+        content: "🎄 **" + days + " days, " + hours + " hours, " + minutes + " minutes, and " + seconds + " seconds until Christmas!**\n🤶 Mrs. Claus is counting down with you!\n\n⏳ Live countdown: <t:" + timestamp + ":R>\n🕰️ Christmas begins: <t:" + timestamp + ":F> (Central Time).",
         ephemeral: true
       });
     }
