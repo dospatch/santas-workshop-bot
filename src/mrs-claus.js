@@ -51,10 +51,11 @@ function generateLocalReply(message, supportMode, persona) {
 }
 
 client.on("guildMemberAdd", async member => {
+  if (!DISCORD_GUILD_ID || member.guild.id !== DISCORD_GUILD_ID) return;
   if (!MRS_CLAUS_WELCOME_CHANNEL_ID) return;
   try {
     const channel = await client.channels.fetch(MRS_CLAUS_WELCOME_CHANNEL_ID).catch(() => null);
-    if (!channel?.isTextBased()) return;
+    if (!channel?.isTextBased() || channel.guildId !== DISCORD_GUILD_ID) return;
     const embed = new EmbedBuilder().setColor(0xf06292).setTitle("🤶 A warm welcome to Santa’s Workshop!").setDescription("Welcome " + member + "! Mrs. Claus is so happy you’re here. Please check the rules and enjoy our festive community! ❤️").setThumbnail(member.user.displayAvatarURL({ size: 256 })).setTimestamp();
     await channel.send({ embeds: [embed], allowedMentions: { users: [member.id] } });
   } catch (error) { console.error("Mrs. Claus welcome message failed:", error); }
