@@ -29,7 +29,27 @@ client.once("clientReady", async () => {
     console.log("Mrs. Claus commands registered to the configured Workshop server.");
   } catch (error) { console.error("Mrs. Claus command registration failed:", error); }
 });
-const pick = list => list[Math.floor(Math.random() * list.length)];
+function generateLocalReply(message, supportMode, persona) {
+  const text = message.toLowerCase();
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  if (supportMode) {
+    if (/\b(hi|hello|hey)\b/.test(text)) return "Hello! How can I help with your support request today?";
+    if (/\b(thank|thanks)\b/.test(text)) return "You're welcome! If anything else comes up, please let us know.";
+    if (/\b(help|issue|problem|error|broken|not working)\b/.test(text)) return "I can help you work through that. Could you describe what happened and what you were trying to do? If this needs account access or moderation, a staff member may need to step in.";
+    return "Thanks for explaining. I’ll do my best to help. Could you share a little more detail so we can understand the situation?";
+  }
+  const prefix = persona === "santa" ? "🎅 Ho ho ho! " : "🤶 Dear friend, ";
+  if (/\b(hi|hello|hey|greetings)\b/.test(text)) return prefix + pick(["It’s wonderful to hear from you! How can I bring a little cheer today? 🎄", "Welcome to the Workshop! What’s on your mind? ❤️"]);
+  if (/cookie|baking|recipe|dessert/.test(text)) return "🍪 " + pick(["Chill cookie dough before baking so cookies hold their shape.", "Measure flour by spooning it into the cup and leveling it. Happy baking!", "A pinch of salt can make holiday cookie flavors shine!"]);
+  if (/gift|present|wish.?list/.test(text)) return "🎁 " + pick(["A thoughtful handwritten note can be one of the most meaningful gifts.", "Think about something personal, useful, or a shared experience.", "A photo album or homemade treat is a heartfelt holiday idea."]);
+  if (/craft|make|diy|ornament/.test(text)) return "✂️ How about making paper snowflakes, a handmade card, or a simple ornament from paper and ribbon? Let your creativity sparkle!";
+  if (/activity|game|fun|bored/.test(text)) return "🎄 Try a holiday memory-sharing game, a Christmas movie night, or a friendly ornament-decorating challenge!";
+  if (/letter|write to santa|write to mrs/.test(text)) return "💌 You could start your letter with: ‘This Christmas, I’m thankful for… I hope to… and one kind thing I can do is…’";
+  if (/kind|sad|upset|lonely|stress|worried/.test(text)) return "❤️ I’m glad you shared that with me. You deserve kindness and support. Consider talking with someone you trust.";
+  if (/help|commands|what can you do/.test(text)) return persona === "santa" ? "I can share Christmas activities, jokes, facts, wishlist prompts, gift ideas, and Workshop info. Try /santa-help! 🎅" : "I can share baking tips, crafts, activities, gift ideas, letter prompts, and kindness challenges. Try /mrs-help! 🤶";
+  return prefix + pick(["That’s a thoughtful question! Tell me a little more, and we can explore it together. ❤️", "I’m listening, dear friend. What’s the most important part of that for you?", "Let’s add a little warmth and kindness to the day. Could you tell me a bit more?"]);
+}
+
 client.on("guildMemberAdd", async member => {
   if (!MRS_CLAUS_WELCOME_CHANNEL_ID) return;
   try {
@@ -50,7 +70,7 @@ client.on("interactionCreate", async interaction => {
       const systemPrompt = supportMode
         ? "You are a normal, friendly Discord support assistant helping with a support ticket or report. Speak naturally and clearly, without Santa/Mrs. Claus roleplay, Christmas wording, emojis, or festive persona. Ask relevant follow-up questions, explain steps plainly, stay respectful, and never claim you performed an action you did not. For sensitive or serious issues, handle them thoughtfully and suggest staff assistance when appropriate. Keep replies concise (2-5 sentences)."
         : "You are Mrs. Claus chatting with members of a friendly Christmas Discord community. Reply warmly, gently, thoughtfully, and in character with cozy Christmas cheer. Keep replies concise (2-5 sentences). Be inclusive and kind. Never claim you can see private information, deliver real gifts, or know whether someone is naughty or nice. For unsafe, distressing, or serious topics, respond compassionately and encourage reaching out to a trusted person; do not trivialize.";
-      if (!OPENAI_API_KEY) return interaction.reply({ content: "🤶 Mrs. Claus’s chat is almost ready! The Workshop owner needs to add OPENAI_API_KEY to this Render service to enable AI replies.", ephemeral: true });
+      if (!OPENAI_API_KEY) return interaction.reply({ content: generateLocalReply(message, supportMode, "mrs") });
       await interaction.deferReply();
       try {
         const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + OPENAI_API_KEY }, body: JSON.stringify({ model: "gpt-4o-mini", messages: [{ role: "system", content: systemPrompt }, { role: "user", content: message }], max_tokens: 220 }), signal: AbortSignal.timeout(25000) });
