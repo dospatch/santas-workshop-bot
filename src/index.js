@@ -164,14 +164,11 @@ client.on("interactionCreate",async i=>{
    const botMissing=[];
    if(!botMember?.permissions.has(PermissionFlagsBits.ManageRoles))botMissing.push("Manage Roles");
    if(!botMember?.permissions.has(PermissionFlagsBits.ManageChannels))botMissing.push("Manage Channels");
-   const staffPermissions={ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageMessages:true,ModerateMembers:true,ManageChannels:true};
+   // Skip guild-wide role permission mutation: Discord may reject permission escalation despite valid hierarchy.
+   // Repair through channel overwrites only, and only grant permissions the bot effectively has in each target.
    const skipped=[];
-   const codeLabel=(error)=>{const code=error?.code;const message=String(error?.rawError?.message||error?.message||"Unknown Discord error").replace(/\s+/g," ").slice(0,180);if(code===50013)return "Missing Permissions (50013) — bot role hierarchy or permissions";if(code===50001)return "Missing Access (50001) — channel inaccessible";if(code===10003)return "Unknown Channel (10003)";if(code===10011)return "Unknown Role (10011)";return (code?"Discord code "+code+" — ":"")+message;};
+   const codeLabel=(error)=>{const code=error?.code;const message=String(error?.rawError?.message||error?.message||"Unknown Discord error").replace(/\s+/g," ").slice(0,180);if(code===50013)return "Missing Permissions (50013) — bot lacks effective permission for this overwrite";if(code===50001)return "Missing Access (50001) — channel inaccessible";if(code===10003)return "Unknown Channel (10003)";if(code===10011)return "Unknown Role (10011)";return (code?"Discord code "+code+" — ":"")+message;};
    let rolesUpdated=0,channelsUpdated=0;
-   for(const role of staffRoles){
-    try{await role.setPermissions([...new Set([...role.permissions.toArray(),...Object.keys(staffPermissions)])],"Santa Workshop staff permissions repair");rolesUpdated++;}
-    catch(error){skipped.push("ROLE "+role.name+": "+codeLabel(error));console.warn("Staff role permission repair failed:",role.name,"rolePosition:",role.position,"botHighestRole:",i.guild.members.me?.roles.highest?.name,"botHighestPosition:",i.guild.members.me?.roles.highest?.position,"error:",error?.code||error?.message);}
-   }
    const staffChannelNames=["🔒・staff-chat","📋・staff-announcements","📝・mod-logs","🐛・bug-reports"];
    const staffCategory=i.guild.channels.cache.find(c=>c.name==="🛠️ STAFF WORKSHOP"&&c.type===ChannelType.GuildCategory);
    const targets=[staffCategory,...staffChannelNames.map(name=>i.guild.channels.cache.find(c=>c.name===name&&c.type===ChannelType.GuildText))].filter(Boolean);
@@ -179,14 +176,23 @@ client.on("interactionCreate",async i=>{
     let channelHadFailure=false;
     const tryOverwrite=async(target,label,permissions,reason)=>{try{await channel.permissionOverwrites.edit(target,permissions,{reason});}catch(error){channelHadFailure=true;skipped.push("CHANNEL "+channel.name+" / "+label+": "+codeLabel(error));console.warn("Staff channel overwrite repair failed:",channel.name,label,"error:",error?.code||error?.message);}};
     await tryOverwrite(i.guild.id,"@everyone",{ViewChannel:false},"Secure Santa Workshop staff area");
-    for(const role of staffRoles)await tryOverwrite(role.id,role.name,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageMessages:true,ModerateMembers:true,ManageChannels:true},"Grant Santa Workshop staff access");
-    await tryOverwrite(client.user.id,"Santa bot",{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageChannels:true},"Ensure Santa bot can access staff area");
+    const botEffective=botMember?channel.permissionsFor(botMember):null;
+    const staffAccess={ViewChannel:true,SendMessages:true,ReadMessageHistory:true};
+    const grantableStaffAccess=Object.fromEntries(Object.entries(staffAccess).filter(([permission])=>botEffective?.has(PermissionFlagsBits[permission])));
+    if(!Object.keys(grantableStaffAccess).length){channelHadFailure=true;skipped.push("CHANNEL "+channel.name+" / staff access: bot lacks effective ViewChannel, SendMessages, and ReadMessageHistory permissions");}
+    else for(const role of staffRoles){
+     if(role.managed){skipped.push("ROLE "+role.name+": managed by an integration; channel overwrite skipped");continue;}
+     await tryOverwrite(role.id,role.name,grantableStaffAccess,"Grant minimal Santa Workshop staff channel access");
+    }
+    const botAccess={ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageChannels:true};
+    const grantableBotAccess=Object.fromEntries(Object.entries(botAccess).filter(([permission])=>botEffective?.has(PermissionFlagsBits[permission])));
+    if(Object.keys(grantableBotAccess).length)await tryOverwrite(client.user.id,"Santa bot",grantableBotAccess,"Ensure Santa bot can access staff area");
     if(!channelHadFailure)channelsUpdated++;
    }
-   const summary="🎅 Staff permission repair diagnostic\nUpdated "+rolesUpdated+"/"+staffRoles.length+" staff roles.\nFully updated "+channelsUpdated+"/"+targets.length+" staff areas.\nFailed operations: "+skipped.length+"."
-    +(botMissing.length?"\n❗ Bot is missing server permissions: "+botMissing.join(", ")+".":"")
-    +(hierarchyBlocked.length?"\n❗ Bot's highest role ("+(botHighest?.name||"unknown")+") is not above: "+hierarchyBlocked.map(r=>r.name).join(", ")+".":"")
-    +"\nBot highest role: "+(botHighest?.name||"unknown")+" (position "+(botHighest?.position??"unknown")+").";
+   const summary="🎅 Staff permission repair diagnostic\\nRole permission edits intentionally skipped (least-privilege channel-only repair).\\nFully updated "+channelsUpdated+"/"+targets.length+" staff areas.\\nSkipped notices / failed operations: "+skipped.length+"."
+    +(botMissing.length?"\\n❗ Bot is missing server permissions: "+botMissing.join(", ")+".":"")
+    +(hierarchyBlocked.length?"\\n❗ Bot's highest role ("+(botHighest?.name||"unknown")+") is not above: "+hierarchyBlocked.map(r=>r.name).join(", ")+".":"")
+    +"\\nBot highest role: "+(botHighest?.name||"unknown")+" (position "+(botHighest?.position??"unknown")+").";
    if(!skipped.length)return i.editReply(summary+"\n✅ No Discord permission errors were detected.");
    const details=skipped.slice(0,12).map((item,index)=>(index+1)+". "+item).join("\n");
    const extra=skipped.length>12?"\n…plus "+(skipped.length-12)+" more failures.":"";
