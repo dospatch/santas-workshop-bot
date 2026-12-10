@@ -6,7 +6,8 @@ const { DISCORD_TOKEN, DISCORD_CLIENT_ID, DISCORD_GUILD_ID, MRS_CLAUS_WELCOME_CH
 if (!DISCORD_TOKEN || !DISCORD_CLIENT_ID || !DISCORD_GUILD_ID) throw new Error("Set DISCORD_TOKEN, DISCORD_CLIENT_ID, and DISCORD_GUILD_ID in this Render service.");
 
 const commands = [
-  new SlashCommandBuilder().setName("mrs-claus").setDescription("Get a warm greeting from Mrs. Claus"),\n  new SlashCommandBuilder().setName("mrs-reply").setDescription("Chat with Mrs. Claus; she replies warmly").addStringOption(o => o.setName("message").setDescription("What would you like to ask Mrs. Claus?").setRequired(true).setMaxLength(600)),
+  new SlashCommandBuilder().setName("mrs-claus").setDescription("Get a warm greeting from Mrs. Claus"),
+  new SlashCommandBuilder().setName("mrs-reply").setDescription("Chat with Mrs. Claus; she replies warmly").addStringOption(o => o.setName("message").setDescription("What would you like to ask Mrs. Claus?").setRequired(true).setMaxLength(600)),
   new SlashCommandBuilder().setName("mrs-welcome").setDescription("Get a warm Workshop welcome"),
   new SlashCommandBuilder().setName("mrs-goodnight").setDescription("Get a cozy goodnight message"),
   new SlashCommandBuilder().setName("mrs-cookie").setDescription("Get a holiday cookie recipe tip"),
