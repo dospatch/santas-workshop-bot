@@ -46,6 +46,12 @@ This reference follows the Node.js Gateway bot command registrations in `src/ind
 | `/nice-naughty member:<member> list:<Nice/Naughty>` | Assign a member to a seasonal list. |
 | `/workshop-update added:<text> fixed:<text> bugs:<text> roadmap:<text>` | Staff publishes one grouped changelog embed with any supplied sections, including Roadmap. |
 
+## 🐛 Workshop Issue Center
+
+- `/workshop-issue title:<title> details:<details> severity:<level> status:<state>` posts a compact issue embed with a `WS-...` tracking ID, severity, reporter, and current status in `#bug-reports`.
+- `/workshop-issue-update issue_id:<WS-ID> status:<state> update:<note>` edits the original report. It updates the status in place and replaces the prior progress/resolution note instead of stacking duplicate note fields, keeping the embed readable on mobile.
+- After a bot restart, issue lookup can recover tracking IDs by scanning up to the latest 500 messages in the recognized issue channel. Keep report embeds in Discord and allow the bot to read message history.
+
 ## Permissions
 
 - Server setup and permission repair require appropriate Discord permissions; setup actions need **Manage Roles** and **Manage Channels**.
