@@ -2,8 +2,8 @@ require("dotenv").config();
 const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder } = require("discord.js");
 const http = require("node:http");
 
-const { DISCORD_TOKEN, DISCORD_CLIENT_ID, DISCORD_GUILD_ID, SANTA_ANNOUNCEMENTS_CHANNEL_ID, OPENAI_API_KEY } = process.env;
-if (!DISCORD_TOKEN || !DISCORD_CLIENT_ID || !DISCORD_GUILD_ID) throw new Error("Set DISCORD_TOKEN, DISCORD_CLIENT_ID, and DISCORD_GUILD_ID in this Render service.");
+const { DISCORD_TOKEN, DISCORD_GUILD_ID, SANTA_ANNOUNCEMENTS_CHANNEL_ID, OPENAI_API_KEY } = process.env;
+if (!DISCORD_TOKEN || !DISCORD_GUILD_ID) throw new Error("Set DISCORD_TOKEN and DISCORD_GUILD_ID in this Render service.");
 
 const commands = [
   new SlashCommandBuilder().setName("santa").setDescription("Get a greeting from Santa Claus"),
@@ -24,8 +24,8 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 client.once("clientReady", async () => {
   console.log("🎅 Santa Claus Bot online as " + client.user.tag);
   try {
-    await new REST({ version: "10" }).setToken(DISCORD_TOKEN).put(Routes.applicationGuildCommands(DISCORD_CLIENT_ID, DISCORD_GUILD_ID), { body: commands });
-    console.log("Santa commands registered to the configured Workshop server.");
+    await new REST({ version: "10" }).setToken(DISCORD_TOKEN).put(Routes.applicationGuildCommands(client.application.id, DISCORD_GUILD_ID), { body: commands });
+    console.log("Santa commands registered for application " + client.application.id + " to guild " + DISCORD_GUILD_ID + ".");
   } catch (error) { console.error("Santa command registration failed:", error); }
 });
 function generateLocalReply(message, supportMode, persona) {
