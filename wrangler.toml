@@ -1,0 +1,6 @@
+name = "santas-workshop-bot"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-11"
+
+# Required by Cloudflare Wrangler preview builds.
+[previews]
