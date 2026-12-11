@@ -2,8 +2,8 @@ require("dotenv").config();
 const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, EmbedBuilder } = require("discord.js");
 const http = require("node:http");
 
-const { DISCORD_TOKEN, DISCORD_CLIENT_ID, DISCORD_GUILD_ID, MRS_CLAUS_WELCOME_CHANNEL_ID, OPENAI_API_KEY } = process.env;
-if (!DISCORD_TOKEN || !DISCORD_CLIENT_ID || !DISCORD_GUILD_ID) throw new Error("Set DISCORD_TOKEN, DISCORD_CLIENT_ID, and DISCORD_GUILD_ID in this Render service.");
+const { DISCORD_TOKEN, DISCORD_GUILD_ID, MRS_CLAUS_WELCOME_CHANNEL_ID, OPENAI_API_KEY } = process.env;
+if (!DISCORD_TOKEN || !DISCORD_GUILD_ID) throw new Error("Set DISCORD_TOKEN and DISCORD_GUILD_ID in this Render service.");
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -28,8 +28,8 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBit
 client.once("clientReady", async () => {
   console.log("🤶 Mrs. Claus Bot online as " + client.user.tag);
   try {
-    await new REST({ version: "10" }).setToken(DISCORD_TOKEN).put(Routes.applicationGuildCommands(DISCORD_CLIENT_ID, DISCORD_GUILD_ID), { body: commands });
-    console.log("Mrs. Claus commands registered to the configured Workshop server.");
+    await new REST({ version: "10" }).setToken(DISCORD_TOKEN).put(Routes.applicationGuildCommands(client.application.id, DISCORD_GUILD_ID), { body: commands });
+    console.log("Mrs. Claus commands registered for application " + client.application.id + " to guild " + DISCORD_GUILD_ID + ".");
   } catch (error) { console.error("Mrs. Claus command registration failed:", error); }
 });
 function generateLocalReply(message, supportMode, persona) {
