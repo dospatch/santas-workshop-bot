@@ -70,4 +70,10 @@ The current Gateway implementation stores several gameplay records (including co
 
 
 
-Ticket closure: `/ticket-close` and the ticket panel's Close Ticket button both attempt to save a transcript in a recognized staff log channel before deleting the ticket channel. Both closure paths can identify the ticket opener from the channel topic after an in-memory tracker reset. `/setup-tickets` now also creates a private staff-only `#ticket-logs` channel when one is missing (and reuses recognized existing transcript channels) so transcript retention is ready without manual channel creation.
+Ticket closure: `/ticket-close` and the ticket panel's Close Ticket button both attempt to save a transcript before deleting the ticket channel. Both closure paths can identify the ticket opener from the channel topic after an in-memory tracker reset.
+
+Transcript retention is disabled by default. On the Node.js bot host, set `TICKET_TRANSCRIPT_CHANNEL_IDS` to a JSON object mapping server IDs to explicitly chosen text-channel IDs, for example `{"123456789012345678":"234567890123456789"}`. Restart the bot after changing it. `/setup-tickets` no longer creates, moves, or reuses transcript channels by name.
+
+Create a dedicated private text channel: deny **View Channel** to `@everyone`, grant access only to the staff roles used by the ticket (`Santa's Helpers`, `Chief Elf`, `🛡️ Moderator`, `Moderator`, or `Head Elf`), and grant the bot **View Channel**, **Send Messages**, **Attach Files**, and **Embed Links**. Do not add direct member view grants other than the bot. Administrators and the server owner retain Discord's inherent access. Review staff role membership before enabling retention.
+
+Before every export, the bot fetches the configured channel, ticket, roles, and full member list. It rejects public/non-staff role access (including empty roles), direct member view grants, and effective readers who cannot read the original ticket. If configuration is absent, invalid, unsafe, or cannot be verified (including a failed member fetch), no transcript or owner metadata is sent. Closure still deletes the ticket as before; validation/export failures are logged on the bot host. Enable the existing **Server Members Intent** in the Discord application so the full member fetch can succeed.
