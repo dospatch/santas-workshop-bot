@@ -20,6 +20,8 @@ const commands = [
   new SlashCommandBuilder().setName("santa-help").setDescription("Show all Santa Claus bot commands")
 ].map(c => c.toJSON());
 
+const pick = list => list[Math.floor(Math.random() * list.length)];
+
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 client.once("clientReady", async () => {
   console.log("🎅 Santa Claus Bot online as " + client.user.tag);
@@ -30,7 +32,6 @@ client.once("clientReady", async () => {
 });
 function generateLocalReply(message, supportMode, persona) {
   const text = message.toLowerCase();
-  const pick = list => list[Math.floor(Math.random() * list.length)];
   if (supportMode) {
     if (/\b(hi|hello|hey)\b/.test(text)) return "Hello! How can I help with your support request today?";
     if (/\b(thank|thanks)\b/.test(text)) return "You're welcome! If anything else comes up, please let us know.";
